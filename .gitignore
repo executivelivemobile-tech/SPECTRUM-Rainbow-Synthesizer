@@ -1,0 +1,9 @@
+/privado/
+/docs/PEDIDO-ORIGINAL.txt
+/SPECTRUM.html
+*.zip
+__pycache__/
+.env
+.env.*
+node_modules/
+.DS_Store

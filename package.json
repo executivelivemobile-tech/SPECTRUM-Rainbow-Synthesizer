@@ -1,0 +1,7 @@
+{
+ "name":"spectrum-rainbow-synthesizer",
+ "private":true,
+ "type":"module",
+ "version":"1.0.1",
+ "scripts":{"test":"node tests/music.mjs"}
+}

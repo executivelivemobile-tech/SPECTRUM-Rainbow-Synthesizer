@@ -1,0 +1,19 @@
+# Registro de continuidade
+
+## 1.0.1 · acesso à câmera
+
+A prévia da câmera permanece no instrumento durante a execução. Ganharam mensagens específicas a negativa de permissão, a janela bloqueada, a ausência de dispositivo e a falha de inferência. O monitor apresenta o estado da detecção de mãos. O carregamento tem limite de espera e alternativa sem worker de visão. Uma captura autorizada depois de cancelar é fechada imediatamente. O script portatil.py gera uma distribuição local em HTML único.
+
+## 1.0.0 · primeira entrega
+
+**Objetivo e decisão.** Priorizaram-se resposta imediata, privacidade da câmera, sons originais e projeto legível por outras ferramentas. Foram escolhidos JavaScript com módulos ES e recursos locais para dispensar compilação e serviços remotos.
+
+**Implementação.** As etapas Touchless, Intelligence, Spectrum, Sound e Studio estão reunidas em uma aplicação. A execução não exige uma conta. Os dados privados são locais. A organização e os limites estão em ENGENHARIA.md. A versão empacota fontes, ícones, MediaPipe, o modelo de mãos, testes e a composição Horizonte com seu gerador.
+
+**Falhas observadas e correções.** Uma leitura logo após importar JSON encontrou o estado anterior enquanto a gravação automática aguardava 350 ms. A importação agora persiste o conteúdo imediatamente quando o armazenamento está disponível. Uma comparação posterior conferiu o objeto inteiro, inclusive após recarregar. A navegação e os controles excediam 320 px em telas pequenas. Foram ajustados os limites das colunas e os espaçamentos. O desenho foi transferido para um segundo worker nos navegadores compatíveis, com um quadro pendente por vez. A janela de agendamento usa o relógio de áudio independentemente do desenho.
+
+**A retomar.** Registrar medições físicas de câmera, acústica e interoperabilidade MIDI. Rever a carga com projetos longos e a preservação de notas sustentadas através da borda do loop. Hoje o evento fica limitado ao fim do ciclo. Avaliar migração do armazenamento para IndexedDB e persistência de histórico. Não quebrar a importação do formato 1.
+
+## Modelo para nova entrada
+
+Registre versão, pedido, decisões e motivação, arquivos alterados, como reproduzir, evidências, riscos, migração do formato quando necessária e próximo passo. Atualize também CONTINUIDADE.md. Conserve as versões anteriores dos projetos musicais de teste.
