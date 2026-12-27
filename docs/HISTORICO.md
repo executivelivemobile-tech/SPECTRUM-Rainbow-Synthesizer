@@ -1,5 +1,9 @@
 # Registro de continuidade
 
+## Refinamento de Vibe Moves · discussão musical
+
+Ficou decidido refinar a experiência antes de alterar o código. O [estudo de pitch](PITCH.md) compara três interpretações com o mesmo movimento. A referência posterior à gaita acrescentou a hipótese de duas notas por posição, com sopro e aspiração. A decisão sobre o pitch, a participação dos dedos e o comportamento entre blocos continua aberta. Nenhuma mudança na execução ou na gravação nesta etapa.
+
 ## Planejamento após 1.0.1 · Vibe Moves
 
 A nova direção é marcar o ritmo antes de tocar. Cada bloco ativo lê a posição dos dedos para extrair as notas e suas intensidades. A implementação de referência grava a tônica quando se clica no bloco. O [plano](VIBE-MOVES.md) propõe separar os padrões rítmicos dos eventos gravados. A primeira validação deve provar que atravessar cores entre dois blocos não cria ataques extras.

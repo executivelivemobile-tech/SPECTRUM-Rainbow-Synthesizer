@@ -1,6 +1,6 @@
 # Vibe Moves · plano musical
 
-**Proposta em revisão, baseada na versão 1.0.1 do SPECTRUM.** Para consultar o estado de implementação, abra [CONTINUIDADE.md](../CONTINUIDADE.md).
+**Em refinamento, antes da programação.** O próximo passo é comparar [as alternativas de pitch](PITCH.md). Para consultar o estado de implementação, abra [CONTINUIDADE.md](../CONTINUIDADE.md).
 
 ## Ideia central
 
@@ -59,4 +59,4 @@ Atribuir baixo ao polegar, melodia ao indicador ou textura ao anelar é uma poss
 | 4. Continuidade musical | Gravação, cenas, salvar e abrir, WAV e MIDI | Reabrir a tomada sem câmera. Conferir tempo, intensidade e notas exportadas. Manter Horizonte.json funcional. |
 | 5. Validação | Navegadores, câmera física, carga e documentação | Registrar evidências e limites por ambiente. Verificar regressão do modo livre. |
 
-**Ponto de decisão.** Antes de codificar, registrar a aprovação da mudança e a interpretação de pitch. A versão de referência é o commit `829bd4f`. O plano não é evidência de que as funções já foram entregues.
+**Ponto de decisão.** A implementação está em pausa por escolha do autor. Primeiro discutir a sensação desejada, registrar as escolhas musicais e apresentar o conceito refinado. Aguardar autorização explícita para implementar. A versão funcional de referência é o commit `829bd4f`.

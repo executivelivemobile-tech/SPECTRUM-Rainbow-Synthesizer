@@ -10,15 +10,18 @@ O instrumento oferece controle por câmera local, mouse, toque e teclado, sínte
 |---|---|
 | Instrumento publicado | [Versão 1.0.1](https://executivelivemobile-tech.github.io/SPECTRUM-Rainbow-Synthesizer/app/), código de referência [829bd4f](https://github.com/executivelivemobile-tech/SPECTRUM-Rainbow-Synthesizer/commit/829bd4f451aab368094300985c864968dda2410b) |
 | Mudança solicitada | O músico escolhe o pitch e ativa blocos. Cada bloco ativo consulta os dedos no espectro para definir quais notas tocar e com que intensidade. |
-| Situação atual | Planejamento da próxima experiência. A aplicação atual ainda insere a tônica ao marcar os passos e usa pinças para acionar notas. |
+| Situação atual | Refinamento musical antes de qualquer programação. A aplicação atual ainda insere a tônica ao marcar os passos e usa pinças para acionar notas. |
 | Proposta | [Vibe Moves](docs/VIBE-MOVES.md), com primeiro ensaio de 2 segundos, fases e critérios de aceitação |
-| Decisão pendente | Aprovação para implementar e sentido de pitch. A proposta inicial usa nota de referência e oitava. |
-| Próxima ação | Registrar a decisão. Ao iniciar a implementação, validar primeiro a grade compartilhada com posições simuladas e o relógio de áudio. |
+| Decisão confirmada | Manter a programação em pausa durante o refinamento da ideia. A aprovação de 1.0.1 vale para a experiência anterior. |
+| Decisões em aberto | Como escolher o pitch, quais dedos participam e o que acontece com uma nota enquanto a mão se desloca entre dois blocos. |
+| Última referência | Gaita. A [hipótese de gaita de boca](docs/PITCH.md) associa colunas a furos e a linha central à respiração. É uma interpretação a confirmar. |
+| Próxima ação | Descobrir se o músico quer controlar o sopro e a aspiração com a mão ou programá-los nos blocos. Comparar com as opções de pitch. Registrar a preferência antes de pedir autorização para implementar. |
 | Prova física pendente | Câmera real, latência acústica e interoperabilidade com equipamentos MIDI |
 
 ## Mapa de leitura
 
 - [Plano musical](docs/VIBE-MOVES.md) para entender a mudança em discussão.
+- [Escolha do pitch](docs/PITCH.md) para retomar a conversa criativa e ouvir mentalmente as alternativas.
 - [Histórico](docs/HISTORICO.md) para saber por que foram tomadas as decisões.
 - [Engenharia](docs/ENGENHARIA.md) para encontrar módulos e limites da aplicação atual.
 - [Testes](docs/TESTES.md) para reproduzir o que foi verificado.
