@@ -1,5 +1,9 @@
 # Registro de continuidade
 
+## Correção do autor · movimento lateral
+
+A referência da gaita é o deslocamento lateral entre as notas. A proposta de controlar sopro e aspiração está descartada. Esta correção prevalece sobre as hipóteses anteriores. A grade seleciona instantes do percurso e a interpretação do violino permanece em discussão. Apenas documentação.
+
 ## Refinamento · gaita e arco de violino
 
 A referência ao violino levou à hipótese de distinguir blocos curtos de uma arcada longa. Um exercício de quatro tempos em [Vibe Moves](VIBE-MOVES.md#gaita-e-violino-no-mesmo-gesto) compara ataques rítmicos e um gesto contínuo. A posição do controle de sopro e a afinação durante o gesto seguem abertas. Esta revisão é conceitual, sem mudança no instrumento ou ensaio sonoro.

@@ -14,8 +14,8 @@ O instrumento oferece controle por câmera local, mouse, toque e teclado, sínte
 | Proposta | [Vibe Moves](docs/VIBE-MOVES.md), com primeiro ensaio de 2 segundos, fases e critérios de aceitação |
 | Decisão confirmada | Manter a programação em pausa durante o refinamento da ideia. A aprovação de 1.0.1 vale para a experiência anterior. |
 | Decisões em aberto | Como escolher o pitch, quais dedos participam e o que acontece com uma nota enquanto a mão se desloca entre dois blocos. |
-| Última referência | [Gaita, violino e composição por movimentos](docs/VIBE-MOVES.md#gaita-e-violino-no-mesmo-gesto). Uma hipótese é programar o sopro nos blocos e permitir que os dedos moldem uma nota enquanto durar a arcada. |
-| Próxima ação | Comparar o deslizamento contínuo com a passagem guiada pelas notas, sem novos ataques. Confirmar onde controlar o sopro e registrar as preferências antes de solicitar autorização para implementar. |
+| Referência confirmada | A gaita inspira o deslocamento lateral entre as notas. A hipótese de sopro e aspiração foi descartada. [Mesmo movimento com três ritmos](docs/VIBE-MOVES.md#gaita-e-violino-no-mesmo-gesto). |
+| Próxima ação | Entender se a referência ao violino é o deslizamento do dedo na corda, o movimento do arco ou ambos. Registrar as preferências antes de solicitar autorização para implementar. |
 | Prova física pendente | Câmera real, latência acústica e interoperabilidade com equipamentos MIDI |
 
 ## Mapa de leitura

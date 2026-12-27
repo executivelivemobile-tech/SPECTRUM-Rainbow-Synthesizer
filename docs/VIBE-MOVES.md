@@ -1,6 +1,6 @@
 # Vibe Moves · plano musical
 
-**Em refinamento, antes da programação.** A hipótese atual conecta o sopro da gaita ao arco do violino. Veja também [as alternativas de pitch](PITCH.md) e o [estado de implementação](../CONTINUIDADE.md).
+**Em refinamento, antes da programação.** A referência confirmada da gaita é o deslocamento lateral entre notas. Veja também [as alternativas de pitch](PITCH.md) e o [estado de implementação](../CONTINUIDADE.md).
 
 ## Ideia central
 
@@ -10,24 +10,13 @@ Na versão 1.0.1, clicar num bloco cria um evento com a tônica. A câmera usa p
 
 ## Gaita e violino no mesmo gesto
 
-Uma nota de gaita pode crescer e diminuir com o ar. No violino, uma arcada pode atravessar várias notas enquanto os dedos mudam de posição. A proposta é deixar o músico desenhar na grade quanto tempo dura cada sopro ou arcada. Durante esse intervalo, a mão dá forma ao som.
+**Confirmado pelo autor.** A gaita inspira o movimento lateral. Assim como o músico desloca a gaita para alinhar a boca com diferentes furos, o dedo percorre uma sequência de notas no espectro. A hipótese anterior de soprar e aspirar foi descartada. O sentido da passada não troca a fileira de notas.
 
-Imagine a intenção musical “duas notas curtas e uma longa que sobe, ganha força e termina vibrando”. O músico marca dois blocos curtos e estica o terceiro. Pode repetir o desenho com melodias diferentes ou transportar o conjunto para outro tom. Essa é a aproximação com o vibe coding. A pessoa expressa a intenção, a grade organiza o tempo e a execução completa a frase.
+**Experimento proposto.** Trace um único movimento da esquerda para a direita e de volta, passando por Dó, Ré, Mi, Fá, Sol, Fá, Mi, Ré e Dó em nove instantes igualmente espaçados. Com os nove blocos ligados, ouve-se a sequência inteira. Ligando apenas os blocos ímpares, ouve-se Dó, Mi, Sol, Mi, Dó. Com os blocos 1, 5 e 9, ouve-se Dó, Sol, Dó. A mão desenhou o mesmo percurso nas três vezes. O ritmo selecionou diferentes melodias.
 
-| Elemento | Experiência proposta |
-|---|---|
-| Gaita | Escolher o tom do instrumento. A mesma coluna oferece duas notas, uma para soprar e outra para aspirar. |
-| Grade | Marcar o início de cada som. Arrastar a borda prolonga a mesma arcada. Dois blocos vizinhos independentes continuam dando dois ataques. |
-| Violino | No bloco longo, deslizar de uma cor para outra muda a altura sem reiniciar o som. Uma oscilação lateral pequena e intencional produz vibrato. |
-| Espectro | A posição horizontal escolhe a nota de partida. Subir aumenta a intensidade, descer suaviza. Durante uma pausa, a mão pode se reposicionar em silêncio. |
+**Contribuição possível do violino.** O braço do violino permite mudar a altura de forma contínua. No SPECTRUM, um bloco curto pode capturar a posição de chegada. Um bloco prolongado pode permitir que o som acompanhe o percurso do dedo sem novos ataques. Uma pequena oscilação lateral intencional pode produzir vibrato. A altura vertical continua disponível para a intensidade.
 
-### Um teste de quatro tempos
-
-Em uma gaita em Dó, deixe o indicador sobre a coluna 4. No primeiro tempo, o bloco de sopro dá um Dó curto. No segundo, o bloco de aspiração dá um Ré curto sem mover o dedo. No terceiro, começa um sopro de dois tempos. Agora o dedo parte do Dó, desliza até o Sol da coluna 6, sobe para aumentar a intensidade e termina com um leve vibrato. São três ataques em quatro tempos. A passagem pela coluna 5 não produz uma quarta batida.
-
-Nesta hipótese, a direção do ar fica no bloco para liberar o eixo vertical para a dinâmica. A [linha de respiração](PITCH.md) é uma alternativa se o músico preferir controlar a direção com o gesto. Inverter o arco de um violino real não altera a nota por si só. A associação entre direção e nota vem da gaita.
-
-**Decisão de escuta em aberto.** Ao deslizar de Dó até Sol em uma arcada, experimentar primeiro duas leituras. Na contínua, ouve-se todo o percurso. Na guiada, a altura se aproxima das notas da paleta e liga Dó, Mi e Sol suavemente, sem novos ataques. Comparar as sensações antes de decidir o padrão. Começar com um dedo permite avaliar a diferença sem confundir o resultado com acordes.
+**Questão aberta.** A referência ao violino é o dedo que desliza sobre a corda, o braço que conduz o arco ou ambos? Antes de definir controles adicionais, confirmar essa sensação. A versão de referência para a grade mantém o princípio de consultar os dedos apenas nos blocos ativos.
 
 ## Uma frase para testar com a mão
 
