@@ -1,5 +1,9 @@
 # Registro de continuidade
 
+## Confirmação do autor · dedos deslizando na corda
+
+A referência ao violino foi esclarecida. Interessa o deslizamento dos dedos ao longo da corda. A proposta de ouvir esse percurso enquanto um bloco estiver sustentado está em discussão. A afinação no repouso continua aberta. Registro documental, sem alteração no instrumento ou teste de som.
+
 ## Correção do autor · movimento lateral
 
 A referência da gaita é o deslocamento lateral entre as notas. A proposta de controlar sopro e aspiração está descartada. Esta correção prevalece sobre as hipóteses anteriores. A grade seleciona instantes do percurso e a interpretação do violino permanece em discussão. Apenas documentação.

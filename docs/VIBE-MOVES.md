@@ -1,6 +1,6 @@
 # Vibe Moves · plano musical
 
-**Em refinamento, antes da programação.** A referência confirmada da gaita é o deslocamento lateral entre notas. Veja também [as alternativas de pitch](PITCH.md) e o [estado de implementação](../CONTINUIDADE.md).
+**Em refinamento, antes da programação.** As referências confirmadas são o deslocamento lateral da gaita e os dedos deslizando pela corda do violino. Veja também [as alternativas de pitch](PITCH.md) e o [estado de implementação](../CONTINUIDADE.md).
 
 ## Ideia central
 
@@ -14,9 +14,11 @@ Na versão 1.0.1, clicar num bloco cria um evento com a tônica. A câmera usa p
 
 **Experimento proposto.** Trace um único movimento da esquerda para a direita e de volta, passando por Dó, Ré, Mi, Fá, Sol, Fá, Mi, Ré e Dó em nove instantes igualmente espaçados. Com os nove blocos ligados, ouve-se a sequência inteira. Ligando apenas os blocos ímpares, ouve-se Dó, Mi, Sol, Mi, Dó. Com os blocos 1, 5 e 9, ouve-se Dó, Sol, Dó. A mão desenhou o mesmo percurso nas três vezes. O ritmo selecionou diferentes melodias.
 
-**Contribuição possível do violino.** O braço do violino permite mudar a altura de forma contínua. No SPECTRUM, um bloco curto pode capturar a posição de chegada. Um bloco prolongado pode permitir que o som acompanhe o percurso do dedo sem novos ataques. Uma pequena oscilação lateral intencional pode produzir vibrato. A altura vertical continua disponível para a intensidade.
+**Referência confirmada do violino.** O dedo desliza ao longo da corda e muda continuamente a altura do som. A referência é o contato do dedo com a corda. O controle do arco fica fora desta proposta.
 
-**Questão aberta.** A referência ao violino é o dedo que desliza sobre a corda, o braço que conduz o arco ou ambos? Antes de definir controles adicionais, confirmar essa sensação. A versão de referência para a grade mantém o princípio de consultar os dedos apenas nos blocos ativos.
+**Proposta de escuta.** Imagine o espectro como uma corda horizontal colorida. O início do bloco captura a nota e a intensidade. Um bloco curto dá um toque pontual. Esticar o bloco mantém o som ligado ao dedo. Deslizar de Dó a Sol durante esse intervalo produz uma única nota cuja altura percorre o caminho. Oscilar levemente perto do Sol pode produzir vibrato. Ao fim do bloco, o dedo volta a se mover em silêncio, salvo a cauda natural do som.
+
+**Questão aberta.** Quando o dedo para entre duas cores, o som deve conservar a afinação exata dessa posição ou se aproximar suavemente da nota da escala mais próxima? Uma opção intermediária é manter o percurso livre e ajudar a afinar apenas no repouso, preservando o vibrato intencional.
 
 ## Uma frase para testar com a mão
 
