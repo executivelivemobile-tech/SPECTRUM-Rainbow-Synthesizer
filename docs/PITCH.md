@@ -2,9 +2,9 @@
 
 **Estudo de experiência.** A regra central já está clara. O músico escolhe o ritmo antes de tocar. A mão escolhe a música durante a execução. As opções abaixo ainda estão em discussão.
 
-## Hipótese em foco · gaita de boca
+## Hipótese de gaita de boca
 
-A referência mais recente é a gaita. A leitura a seguir parte da gaita de boca diatônica e ainda precisa ser confirmada pelo autor. A ideia é aproveitar o modo de tocar, independentemente do timbre escolhido.
+A leitura a seguir parte da gaita de boca diatônica e ainda precisa ser confirmada pelo autor. A ideia é aproveitar o modo de tocar, independentemente do timbre escolhido. O [estudo de gaita e violino](VIBE-MOVES.md#gaita-e-violino-no-mesmo-gesto) propõe outra maneira de distribuir o sopro e os gestos entre a grade e o espectro.
 
 Na gaita, escolhemos o tom do instrumento. A boca encontra um furo ou abrange vários. Soprar e aspirar oferecem notas diferentes na mesma posição. A força do ar muda a intensidade. Uma disposição inspirada nos furos 4 a 7 de uma gaita diatônica em Dó com afinação Richter seria assim.
 

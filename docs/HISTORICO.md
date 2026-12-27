@@ -1,5 +1,9 @@
 # Registro de continuidade
 
+## Refinamento · gaita e arco de violino
+
+A referência ao violino levou à hipótese de distinguir blocos curtos de uma arcada longa. Um exercício de quatro tempos em [Vibe Moves](VIBE-MOVES.md#gaita-e-violino-no-mesmo-gesto) compara ataques rítmicos e um gesto contínuo. A posição do controle de sopro e a afinação durante o gesto seguem abertas. Esta revisão é conceitual, sem mudança no instrumento ou ensaio sonoro.
+
 ## Refinamento de Vibe Moves · discussão musical
 
 Ficou decidido refinar a experiência antes de alterar o código. O [estudo de pitch](PITCH.md) compara três interpretações com o mesmo movimento. A referência posterior à gaita acrescentou a hipótese de duas notas por posição, com sopro e aspiração. A decisão sobre o pitch, a participação dos dedos e o comportamento entre blocos continua aberta. Nenhuma mudança na execução ou na gravação nesta etapa.
