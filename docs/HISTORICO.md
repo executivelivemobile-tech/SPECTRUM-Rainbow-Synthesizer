@@ -1,5 +1,9 @@
 # Registro de continuidade
 
+## Direção sonora · instrumentos do FL Studio e VSTis
+
+O refinamento incorporou a reutilização de trajetórias por dedo e uma meta de qualidade comparável aos instrumentos de referência. O [plano de escuta](QUALIDADE-SONORA.md) registra um teste com duas vozes, a medição de Horizonte e a ausência de pitch bend na transmissão e na exportação MIDI da versão 1.0.1. A comparação auditiva segue pendente. Apenas documentação.
+
 ## Confirmação do autor · dedos deslizando na corda
 
 A referência ao violino foi esclarecida. Interessa o deslizamento dos dedos ao longo da corda. A proposta de ouvir esse percurso enquanto um bloco estiver sustentado está em discussão. A afinação no repouso continua aberta. Registro documental, sem alteração no instrumento ou teste de som.

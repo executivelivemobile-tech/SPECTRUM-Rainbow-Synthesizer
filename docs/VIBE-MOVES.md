@@ -6,6 +6,8 @@
 
 A pessoa desenha um ritmo e improvisa dentro dele. Escolhe o pitch, acende blocos e move os dedos no espectro. O bloco define o instante do ataque. A posição dos dedos nesse instante determina a nota e a intensidade. A mesma sequência pode gerar uma melodia diferente a cada volta.
 
+A direção criativa inclui um espectro compartilhado, com vozes independentes por dedo. Guardar a trajetória musical de cada dedo permitiria reaproveitar uma interpretação com outro timbre, escala ou ritmo, inverter o percurso, alterar sua velocidade ou isolar um dedo. Para mudar os blocos depois de tocar, será preciso conservar também o movimento entre os ataques, separado das notas já gravadas. Os dados de gesto devem permanecer locais, sem armazenar vídeo. O [plano de qualidade sonora](QUALIDADE-SONORA.md) propõe como avaliar essa interpretação.
+
 Na versão 1.0.1, clicar num bloco cria um evento com a tônica. A câmera usa pinça. Esse comportamento segue útil no modo livre, mas não corresponde à interação proposta para Vibe Moves.
 
 ## Gaita e violino no mesmo gesto

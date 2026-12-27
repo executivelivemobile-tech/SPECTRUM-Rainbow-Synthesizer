@@ -15,7 +15,9 @@ O instrumento oferece controle por câmera local, mouse, toque e teclado, sínte
 | Decisão confirmada | Manter a programação em pausa durante o refinamento da ideia. A aprovação de 1.0.1 vale para a experiência anterior. |
 | Decisões em aberto | Como escolher o pitch, quais dedos participam e o que acontece com uma nota enquanto a mão se desloca entre dois blocos. |
 | Referências confirmadas | Movimento lateral da gaita e dedos deslizando pela corda do violino. Sopro e arco ficam fora da proposta. [Mesmo movimento com três ritmos](docs/VIBE-MOVES.md#gaita-e-violino-no-mesmo-gesto). |
-| Próxima ação | Discutir a afinação ao parar entre cores e a duração do deslizamento. A hipótese de prolongar blocos ainda precisa de confirmação. Manter a programação em pausa. |
+| Direção criativa | Um espectro compartilhado com vozes independentes por dedo e trajetórias reutilizáveis. Atribuições específicas de instrumentos e padrões continuam configuráveis na proposta. |
+| Qualidade sonora | Almejar o nível dos instrumentos do FL Studio e VSTis de referência. [Plano de escuta e limites atuais](docs/QUALIDADE-SONORA.md). Não há equivalência comprovada. |
+| Próxima ação | Refinar o som solista, a afinação ao parar entre cores e a duração do deslizamento. Preservar a independência das vozes no planejamento MIDI. Manter a programação em pausa. |
 | Prova física pendente | Câmera real, latência acústica e interoperabilidade com equipamentos MIDI |
 
 ## Mapa de leitura
