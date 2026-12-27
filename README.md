@@ -2,6 +2,8 @@
 
 Instrumento musical de navegador em português. Para retomar o desenvolvimento com outra IA, comece por [CONTINUIDADE.md](CONTINUIDADE.md).
 
+[Abrir o instrumento no navegador](https://executivelivemobile-tech.github.io/SPECTRUM-Rainbow-Synthesizer/app/) · [Plano da próxima experiência musical](docs/VIBE-MOVES.md) · [Testes](docs/TESTES.md)
+
 ## Câmera e versão portátil
 
 Use o navegador do dispositivo que tem a câmera. Uma janela incorporada ou um computador remoto pode não ter acesso ao vídeo do dispositivo. Abra em uma aba externa, clique em **Ativar câmera** e conceda permissão. Verifique a imagem no canto superior direito. O acesso ao microfone não é solicitado. Se o navegador detectar mais de uma câmera, escolha a entrada em Configurações depois de conceder acesso.

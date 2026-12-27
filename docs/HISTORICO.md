@@ -1,5 +1,11 @@
 # Registro de continuidade
 
+## Planejamento após 1.0.1 · Vibe Moves
+
+A nova direção é marcar o ritmo antes de tocar. Cada bloco ativo lê a posição dos dedos para extrair as notas e suas intensidades. A implementação de referência grava a tônica quando se clica no bloco. O [plano](VIBE-MOVES.md) propõe separar os padrões rítmicos dos eventos gravados. A primeira validação deve provar que atravessar cores entre dois blocos não cria ataques extras.
+
+O projeto recebeu orientação de retomada em AGENTS.md, um mapa de estado em CONTINUIDADE.md e critérios de aceitação. Esta etapa é documental. O código e o formato de projeto permanecem na versão 1.0.1. A interpretação de pitch e a autorização para iniciar a mudança ficam registradas no estado de continuidade.
+
 ## 1.0.1 · acesso à câmera
 
 A prévia da câmera permanece no instrumento durante a execução. Ganharam mensagens específicas a negativa de permissão, a janela bloqueada, a ausência de dispositivo e a falha de inferência. O monitor apresenta o estado da detecção de mãos. O carregamento tem limite de espera e alternativa sem worker de visão. Uma captura autorizada depois de cancelar é fechada imediatamente. O script portatil.py gera uma distribuição local em HTML único.

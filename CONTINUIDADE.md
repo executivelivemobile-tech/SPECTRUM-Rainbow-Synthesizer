@@ -4,6 +4,26 @@
 
 O instrumento oferece controle por câmera local, mouse, toque e teclado, síntese Web Audio, seis ambientes e Sound Sculpting, assistência musical e estúdio. O padrão é som imediato com quantização só na gravação. VST3 e AU fazem parte do plano futuro.
 
+## Onde paramos
+
+| Item | Situação |
+|---|---|
+| Instrumento publicado | [Versão 1.0.1](https://executivelivemobile-tech.github.io/SPECTRUM-Rainbow-Synthesizer/app/), código de referência [829bd4f](https://github.com/executivelivemobile-tech/SPECTRUM-Rainbow-Synthesizer/commit/829bd4f451aab368094300985c864968dda2410b) |
+| Mudança solicitada | O músico escolhe o pitch e ativa blocos. Cada bloco ativo consulta os dedos no espectro para definir quais notas tocar e com que intensidade. |
+| Situação atual | Planejamento da próxima experiência. A aplicação atual ainda insere a tônica ao marcar os passos e usa pinças para acionar notas. |
+| Proposta | [Vibe Moves](docs/VIBE-MOVES.md), com primeiro ensaio de 2 segundos, fases e critérios de aceitação |
+| Decisão pendente | Aprovação para implementar e sentido de pitch. A proposta inicial usa nota de referência e oitava. |
+| Próxima ação | Registrar a decisão. Ao iniciar a implementação, validar primeiro a grade compartilhada com posições simuladas e o relógio de áudio. |
+| Prova física pendente | Câmera real, latência acústica e interoperabilidade com equipamentos MIDI |
+
+## Mapa de leitura
+
+- [Plano musical](docs/VIBE-MOVES.md) para entender a mudança em discussão.
+- [Histórico](docs/HISTORICO.md) para saber por que foram tomadas as decisões.
+- [Engenharia](docs/ENGENHARIA.md) para encontrar módulos e limites da aplicação atual.
+- [Testes](docs/TESTES.md) para reproduzir o que foi verificado.
+- [Guia do instrumento](README.md) para tocar ou executar o projeto localmente.
+
 ## Retomada em cinco minutos
 
 1. Leia este arquivo e [o registro técnico](docs/ENGENHARIA.md). Confira se existem alterações posteriores em [HISTORICO.md](docs/HISTORICO.md).
@@ -16,7 +36,7 @@ O instrumento oferece controle por câmera local, mouse, toque e teclado, sínte
 
 A imagem local aparece assim que o navegador libera o vídeo. O painel de erro diferencia bloqueio da janela incorporada, falta de dispositivos, negativa de permissão e falha de rastreamento. O modelo roda em worker e pode recorrer ao processo principal. Para empacotar em um arquivo único use `python3 portatil.py`. Valide com os testes de câmera antes de alterar os módulos.
 
-## Próxima frente prioritária
+## Validação de hardware em aberto
 
 Validar a execução gestual em um notebook físico. Variar câmera, fundo e iluminação. Medir atrasos, notas falsas e taxa de perda por mão em ensaios de 60 segundos. Testar a volta ao quadro, cruzamento das mãos e desconexão no meio da gravação. Registrar navegador, sistema, condições, tamanho de amostra e percentis 50 e 95. Não inventar valores quando uma API omitir uma etapa.
 
@@ -26,4 +46,4 @@ Em seguida, comparar o desempenho do áudio e dos gráficos em dispositivos mode
 
 Envie o endereço do repositório e o identificador do commit ou o ZIP atualizado e, se estiver compondo, o JSON baixado pelo botão de salvar. O ZIP inicial inclui a música de exemplo. A sessão privada atual reside no armazenamento do navegador até você exportá-la. O link temporário de prévia, sozinho, não transporta uma sessão nem garante conservação duradoura.
 
-> Continue o SPECTRUM a partir da pasta anexada. Comece por CONTINUIDADE.md e confira o estado real do código, os documentos técnicos, as decisões e as evidências de teste. Preserve os trabalhos do usuário e a compatibilidade dos arquivos. Priorize o próximo ponto ainda aberto, valide cada alteração e atualize os registros de continuidade. Diferencie testes automáticos, observações em hardware e planos futuros. Responda em português.
+> Continue o SPECTRUM a partir do repositório ou da pasta anexada. Comece por CONTINUIDADE.md e confira o estado real do código, os documentos técnicos, as decisões e as evidências de teste. Preserve os trabalhos do usuário e a compatibilidade dos arquivos. Respeite as decisões ainda pendentes, priorize o próximo ponto aberto, valide cada alteração e atualize os registros de continuidade. Diferencie testes automáticos, observações em hardware e planos futuros. Responda em português.
