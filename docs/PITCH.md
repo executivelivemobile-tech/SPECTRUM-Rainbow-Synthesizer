@@ -1,6 +1,6 @@
 # Como o SPECTRUM deve soar quando a mão se move?
 
-**Estudo de experiência.** A regra central já está clara. O músico escolhe o ritmo antes de tocar. A mão escolhe a música durante a execução. As opções abaixo ainda estão em discussão.
+**Estudo de experiência.** A regra central já está clara. O músico escolhe o ritmo antes de tocar. A mão escolhe a música durante a execução. Estudo anterior à implementação. A versão 1.1.0 usa a primeira nota e a oitava como referência. O ataque começa na escala, o bloco longo permite deslizar e a intensidade da atração em repouso é ajustável.
 
 ## Movimento lateral da gaita
 
@@ -72,4 +72,4 @@ O primeiro teste pode ser feito mentalmente. Com o dedo parado, os blocos repete
 2. Se você abrir a mão inteira sem querer, devem entrar todas as notas ou só os dedos escolhidos?
 3. Ao mudar o pitch antes de tocar, você imagina mudar a região inteira do instrumento ou escolher a nota inicial de cada dedo?
 
-Antes de implementar, registrar aqui as respostas como decisões. Preservar as ideias restantes como alternativas para experimentar depois.
+No protótipo, blocos curtos conservam a nota inicial, todos os dedos estendidos participam por padrão e a oitava pode ser individualizada. Validar essas escolhas tocando. As alternativas continuam registradas para comparação.

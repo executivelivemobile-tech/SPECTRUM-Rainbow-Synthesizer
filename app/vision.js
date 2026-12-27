@@ -1,5 +1,5 @@
 // The portable build supplies in-memory URLs. The hosted app uses local files.
-export async function loadDetector(assets) {
+export async function loadDetector(assets, numHands = 2) {
   const { FilesetResolver, HandLandmarker } = await import(
     assets?.bundle || './vendor/vision_bundle.mjs'
   )
@@ -17,7 +17,7 @@ export async function loadDetector(assets) {
   return HandLandmarker.createFromOptions(wasm, {
     baseOptions: { ...model, delegate: 'CPU' },
     runningMode: 'VIDEO',
-    numHands: 2,
+    numHands,
     minHandDetectionConfidence: 0.55,
     minHandPresenceConfidence: 0.52,
     minTrackingConfidence: 0.55,

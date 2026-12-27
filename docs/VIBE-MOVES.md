@@ -1,6 +1,12 @@
 # Vibe Moves · plano musical
 
-**Em refinamento, antes da programação.** As referências confirmadas são o deslocamento lateral da gaita e os dedos deslizando pela corda do violino. Veja também [as alternativas de pitch](PITCH.md) e o [estado de implementação](../CONTINUIDADE.md).
+**Implementado na versão 1.1.0.** O plano original permanece abaixo para comparação. As referências confirmadas são o deslocamento lateral da gaita e os dedos deslizando pela corda do violino. Veja também [as alternativas de pitch](PITCH.md) e o [estado de implementação](../CONTINUIDADE.md).
+
+## Decisões do protótipo
+
+O músico escolhe a nota inicial, a escala e a oitava. O ataque é afinado. A duração vem dos blocos ligados e do gate. A mão pode se mover livremente durante a sustentação e repousar com atração ajustável. A captura preserva até dez posições por amostra, inclusive em passos sem ataque. As vozes continuam independentes mesmo em uníssono, para permitir separar os dedos durante o deslizamento. A câmera estima extensão por geometria e pode errar quando os dedos ficam ocultos.
+
+Veja [como tocar](../README.md) e [os testes da experiência](TESTES.md). As perguntas e propostas abaixo registram a origem das decisões, sem substituir o estado atual em CONTINUIDADE.md.
 
 ## Ideia central
 
@@ -73,4 +79,4 @@ Atribuir baixo ao polegar, melodia ao indicador ou textura ao anelar é uma poss
 | 4. Continuidade musical | Gravação, cenas, salvar e abrir, WAV e MIDI | Reabrir a tomada sem câmera. Conferir tempo, intensidade e notas exportadas. Manter Horizonte.json funcional. |
 | 5. Validação | Navegadores, câmera física, carga e documentação | Registrar evidências e limites por ambiente. Verificar regressão do modo livre. |
 
-**Ponto de decisão.** A implementação está em pausa por escolha do autor. Primeiro discutir a sensação desejada, registrar as escolhas musicais e apresentar o conceito refinado. Aguardar autorização explícita para implementar. A versão funcional de referência é o commit `829bd4f`.
+**Validação restante.** Tocar com câmera física e medir o atraso real, avaliar a afinação em repouso com músicos e testar a saída em plugins externos.

@@ -32,6 +32,8 @@
         <div class="stageTop" id="stageTop"></div>
         <div id="notes"></div>
         <div id="gesture"></div>
+        <div id="markers"></div>
+        <div id="tip" hidden></div>
         <aside id="camMonitor" hidden><div id="camState"></div></aside>
         <aside id="camMessage" role="status" hidden>
           <button
@@ -59,7 +61,10 @@
           </div>
         </aside>
       </section>
-      <section class="panel transport" id="transport"></section>
+      <section id="deck" class="panel">
+        <div id="movebar"></div>
+        <div class="transport" id="transport"></div>
+      </section>
       <footer id="foot"></footer>
     </main>
     <dialog><div id="dialog"></div></dialog>

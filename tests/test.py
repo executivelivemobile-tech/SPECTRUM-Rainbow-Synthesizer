@@ -23,13 +23,14 @@ with sync_playwright() as pw,tempfile.TemporaryDirectory() as td:
   return page.evaluate("JSON.parse(localStorage.getItem('spectrum.v1')).project")
  page.wait_for_selector('#camera')
  assert page.locator('.note').count()==10
+ page.click('[data-m=free]')
  print('Superfícies, escalas e timbres')
  for i in range(7):
   page.select_option('[data-k=space]',str(i))
   page.mouse.click(492,350)
   page.wait_for_timeout(90)
  page.select_option('[data-k=space]','0')
- for i in range(11):
+ for i in range(12):
   page.select_option('[data-k=preset]',str(i))
   page.keyboard.down('a')
   page.wait_for_timeout(90)

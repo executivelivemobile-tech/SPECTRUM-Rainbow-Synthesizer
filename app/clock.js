@@ -1,3 +1,4 @@
+import { Timing } from './timing.js'
 import { Rack } from './audio.js'
 import {
   harmony,
@@ -8,70 +9,9 @@ import {
   loopEvents,
   audible,
 } from './music.js'
-export function midi(p) {
-  const ticks = 480,
-    us = Math.round(60000000 / p.bpm)
-  const messages = [[0, [255, 81, 3, us >> 16, (us >> 8) & 255, us & 255]]]
-  for (let e of loopEvents(p)) {
-    let ch = e.patch.engine === 'Bateria' ? 9 : e.track,
-      start = Math.round(e.start * ticks)
-    for (let n of e.notes) {
-      n = Math.round(n)
-      messages.push(
-        [start, [144 + ch, n, clamp(Math.round(118 * e.x * e.volume), 1, 127)]],
-        [start + Math.max(1, Math.round(e.dur * ticks)), [128 + ch, n, 0]],
-      )
-    }
-    for (let pt of [e, ...e.auto]) {
-      let at = start + Math.round((pt.dt || 0) * ticks)
-      messages.push(
-        [at, [176 + ch, 74, Math.round(pt.m * 127)]],
-        [at, [176 + ch, 11, Math.round(pt.x * 127)]],
-      )
-    }
-  }
-  messages.push([p.bars * 4 * ticks, [255, 47, 0]])
-  const bytes = []
-  let last = 0
-  for (let [t, data] of messages.sort((a, b) => a[0] - b[0])) {
-    let v = t - last,
-      arr = [v & 127]
-    while ((v >>= 7)) arr.unshift((v & 127) | 128)
-    bytes.push(...arr, ...data)
-    last = t
-  }
-  const n = bytes.length
-  return new Blob(
-    [
-      new Uint8Array([
-        77,
-        84,
-        104,
-        100,
-        0,
-        0,
-        0,
-        6,
-        0,
-        0,
-        0,
-        1,
-        1,
-        224,
-        77,
-        84,
-        114,
-        107,
-        n >>> 24,
-        (n >>> 16) & 255,
-        (n >>> 8) & 255,
-        n & 255,
-        ...bytes,
-      ]),
-    ],
-    { type: 'audio/midi' },
-  )
-}
+import { Moves } from './vibe.js'
+import { send } from './midi.js'
+export { midi } from './midi.js'
 export class Clock {
   constructor(p, change, checkpoint) {
     this.p = p
@@ -82,8 +22,13 @@ export class Clock {
     this.prev = []
     this.running = false
     this.rec = false
+    this.timing = new Timing()
     this.wait = 0
-    this.channels = new Set()
+    this.channels = []
+    this.moves = new Moves(this)
+    setInterval(() => {
+      if (this.running && this.moves.on) this.moves.tick()
+    }, 4)
     setInterval(() => this.tick(), 18)
   }
   init() {
@@ -106,11 +51,7 @@ export class Clock {
     this.r.master.gain.setTargetAtTime(this.p.volume, this.now, 0.01)
     this.r.tempo(this.p)
     this.p.tracks.forEach((t, i) =>
-      this.r.buses[i].gain.setTargetAtTime(
-        audible(this.p, t) ? t.vol : 0,
-        this.now,
-        0.01,
-      ),
+      this.r.bus(i, audible(this.p, t) ? t.vol : 0),
     )
   }
   start() {
@@ -118,14 +59,16 @@ export class Clock {
     if (this.running) return
     this.offAll()
     this.mix()
+    this.moves.begin()
     this.running = true
-    this.origin = this.now + 0.035
+    this.origin = this.now + (this.p.vibe.fast ? 0.012 : 0.035)
     this.cursor = -0.0001
     this.tick()
     this.change()
   }
   record() {
     if (this.rec) {
+      this.moves.release()
       this.offAll()
       this.rec = false
     } else {
@@ -136,6 +79,8 @@ export class Clock {
     this.change()
   }
   stop() {
+    this.moves.release()
+    this.moves.reset()
     this.offAll()
     this.running = this.rec = false
     this.r?.stop()
@@ -147,44 +92,17 @@ export class Clock {
   }
   silence() {
     if (this.output)
-      for (let i = 0; i < 16; i++) this.output.send([176 + i, 123, 0])
-    this.channels.clear()
+      for (let i = 0; i < 16; i++) {
+        this.output.send([176 + i, 123, 0])
+        this.output.send([224 + i, 0, 64])
+      }
+    this.channels = []
   }
   offAll(prefix = '') {
     for (let k of this.held.keys()) if (k.startsWith(prefix)) this.up(k, true)
   }
   send(e, t, dur) {
-    if (!this.output || this.output.state === 'disconnected') return () => {}
-    let port = this.output,
-      ch = this.mpe
-        ? Array.from({ length: 15 }, (_, i) => i + 1).find(
-            (i) => !this.channels.has(i),
-          ) || 1
-        : e.patch.engine === 'Bateria'
-          ? 9
-          : e.track || 0
-    this.channels.add(ch)
-    const at = (s) => performance.now() + Math.max(0, s - this.now) * 1000
-    e.notes.forEach((n) =>
-      port.send(
-        [144 + ch, Math.round(n), Math.max(1, Math.round(e.x * 120))],
-        at(t),
-      ),
-    )
-    const end = (s) => {
-      e.notes.forEach((n) =>
-        port.send([128 + ch, Math.round(n), 0], at(Math.max(t + 0.01, s))),
-      )
-      this.channels.delete(ch)
-    }
-    end.mod = (v) => {
-      if (this.mpe) {
-        port.send([176 + ch, 74, Math.round(clamp(v.m) * 127)])
-        port.send([208 + ch, Math.round(clamp(v.x) * 127)])
-      }
-    }
-    if (dur) end(t + dur)
-    return end
+    return send(this, e, t, dur)
   }
   down(id, i, x = 0.8, m = this.p.patch.morph, custom) {
     this.init()
@@ -306,6 +224,7 @@ export class Clock {
       b = this.beat,
       horizon = b + 0.085 / beat,
       len = p.bars * 4
+    if (!this.running && !this.held.size && !this.flashes.length) return
     // Skip missed steps after a stall instead of replaying a burst of notes.
     this.flashes = this.flashes.filter((a) => a.end + 1.1 >= this.now)
     for (let h of this.held.values())
@@ -326,7 +245,7 @@ export class Clock {
     if (p.metro)
       for (let k = Math.ceil(from); k < horizon; k++)
         this.r.click(Math.max(this.now, this.origin + k * beat), k % 4 === 0)
-    for (let e of loopEvents(p)) {
+    for (let e of loopEvents(p).sort((a, b) => a.start - b.start)) {
       let at = e.start + Math.ceil((from - e.start) / len) * len
       if (at >= horizon || at < 0) continue
       let t = Math.max(

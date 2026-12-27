@@ -18,7 +18,20 @@ export class Rack {
     limit.ratio.value = 9
     limit.attack.value = 0.003
     limit.release.value = 0.16
-    master.connect(limit).connect(this.meter).connect(c.destination)
+    // The interactive route avoids the compressor's look-ahead without losing peak protection.
+    this.compressor = limit
+    this.guard = c.createWaveShaper()
+    this.guard.curve = Float32Array.from({ length: 4097 }, (_, i) => {
+      const x = i / 2048 - 1,
+        a = Math.abs(x)
+      return a <= 0.7
+        ? x
+        : Math.sign(x) * (0.7 + 0.27 * Math.tanh((a - 0.7) / 0.27))
+    })
+    this.fast = false
+    this.meter.connect(c.destination)
+    master.connect(limit).connect(this.meter)
+    this.guard.connect(this.meter)
     this.buses = Array.from({ length: 5 }, () => this.gain(1, master))
     const ir = c.createBuffer(2, Math.floor(c.sampleRate * 2), c.sampleRate)
     for (let ch = 0; ch < 2; ch++) {
@@ -31,7 +44,20 @@ export class Rack {
     this.room.connect(master)
     this.echo = c.createDelay(4)
     this.echo.connect(master)
-    this.echo.connect(this.gain(0.32, this.echo))
+    const damp = c.createBiquadFilter()
+    damp.frequency.value = 4200
+    this.echo.connect(damp).connect(this.gain(0.32, this.echo))
+    // Track faders affect the sends as well as the dry sound.
+    this.sends = this.buses.map(() => [
+      this.gain(1, this.room),
+      this.gain(1, this.echo),
+    ])
+  }
+  bus(i, v) {
+    for (const node of [this.buses[i], ...this.sends[i]]) {
+      if (this.c instanceof OfflineAudioContext) node.gain.value = v
+      else node.gain.setTargetAtTime(v, this.c.currentTime, 0.01)
+    }
   }
   gain(x, dest) {
     let g = this.c.createGain()
@@ -40,6 +66,12 @@ export class Rack {
     return g
   }
   tempo(p) {
+    const fast = !!p.vibe?.fast
+    if (this.fast !== fast) {
+      this.fast = fast
+      this.master.disconnect()
+      this.master.connect(fast ? this.guard : this.compressor)
+    }
     this.echo.delayTime.setTargetAtTime(
       beatLen(p) * p.patch.sync,
       this.c.currentTime,
@@ -65,6 +97,18 @@ export class Rack {
                 : k === 3
                   ? 0.08
                   : 0
+      if (kind === 'Cordas contínuas') {
+        // Two spectra with a common fundamental and different bow contact positions.
+        for (let k = 1; k < a.length; k++) {
+          const body =
+            1 +
+            0.44 * Math.exp(-(((k - 4) / 2) ** 2)) +
+            0.25 * Math.sin(1.9 * k)
+          a[k] =
+            (Math.sin(k * (side ? 0.38 : 0.7)) * body) /
+            k ** (side ? 0.91 : 1.48)
+        }
+      }
       this.cache.set(key, this.c.createPeriodicWave(new Float32Array(41), a))
     }
     return this.cache.get(key)
@@ -174,14 +218,15 @@ export class Rack {
     filter.type = 'lowpass'
     filter.Q.value = p.res
     filter.connect(level)
-    const send = this.gain(p.verb * 0.88, this.room),
-      echo = this.gain(p.delay, this.echo)
+    const send = this.gain(p.verb * 0.88, this.sends[bus][0]),
+      echo = this.gain(p.delay, this.sends[bus][1])
     env.connect(send)
     env.connect(echo)
     const sources = [],
       tunes = [],
       blends = []
-    const amp = 0.23 / Math.sqrt(e.notes.length),
+    const silk = kind === 'Cordas contínuas'
+    const amp = (silk ? 0.28 : 0.23) / Math.sqrt(e.notes.length),
       dr = kind === 'Bateria'
     env.gain.setValueAtTime(0, t)
     env.gain.linearRampToValueAtTime(amp, t + p.a)
@@ -189,6 +234,18 @@ export class Rack {
       Math.max(0.00001, amp * p.s),
       t + p.a + p.d,
     )
+    if (silk) {
+      // Gentle transient and warmth tied to the strength of the attack.
+      filter.detune.setValueAtTime(180 + 620 * e.x, t)
+      filter.detune.setTargetAtTime(-140, t + 0.012, 0.095)
+      const body = c.createBiquadFilter()
+      body.type = 'peaking'
+      body.frequency.value = 515
+      body.gain.value = 2.4
+      body.Q.value = 0.85
+      filter.disconnect()
+      filter.connect(body).connect(level)
+    }
     function source(o, dest) {
       sources.push(o)
       o.connect(dest)
@@ -211,10 +268,13 @@ export class Rack {
       for (let j = 0; j < p.unison; j++) {
         let spread = (j - (p.unison - 1) / 2) * p.detune,
           pan = c.createStereoPanner()
-        pan.pan.value = clamp(spread * 0.035, -0.7, 0.7)
+        pan.pan.value = clamp(spread * (silk ? 0.22 : 0.035), -0.7, 0.7)
         pan.connect(filter)
         const gains = [this.gain(0, pan), this.gain(0, pan)]
-        blends.push(gains)
+        // A centered oscillator preserves the fundamental when the sides cancel in mono.
+        const weight =
+          silk && p.unison === 3 ? (j === 1 ? 0.66 : 0.17) : 1 / p.unison
+        blends.push([...gains, weight])
         for (let side = 0; side < 2; side++) {
           const o = c.createOscillator()
           if (kind === 'Subtrativa') o.type = side ? 'sawtooth' : 'triangle'
@@ -222,6 +282,7 @@ export class Rack {
           if (side && (kind === 'FM' || kind === 'Híbrida')) {
             const mod = c.createOscillator()
             mod.frequency.value = f * (kind === 'FM' ? 2.01 : 1)
+            tunes.push([mod.detune, spread])
             const fm = this.gain(f * (kind === 'FM' ? 2.2 : 0.52), o.frequency)
             fm.gain.setTargetAtTime(f * 0.14, t, 0.38)
             source(mod, fm)
@@ -245,12 +306,15 @@ export class Rack {
       else tunes.forEach(([a]) => g.connect(a))
       source(lfo, g)
     }
+    const smoothing = this.fast ? 0.005 : 0.018
     function mod(v, when, first = false) {
       const x = clamp(v.x),
         m = clamp(v.m),
         b = v.b || 0
       const set = (a, n) =>
-        first ? a.setValueAtTime(n, when) : a.setTargetAtTime(n, when, 0.018)
+        first
+          ? a.setValueAtTime(n, when)
+          : a.setTargetAtTime(n, when, smoothing)
       set(
         level.gain,
         (part === 1
@@ -275,9 +339,9 @@ export class Rack {
       tunes.forEach(([a, d]) =>
         set(a, d + b + (p.motion === 'Altura' ? (m - 0.5) * 200 : 0)),
       )
-      blends.forEach(([l, r]) => {
-        set(l.gain, (1 - m) / p.unison)
-        set(r.gain, m / p.unison)
+      blends.forEach(([l, r, weight]) => {
+        set(l.gain, (1 - m) * weight)
+        set(r.gain, m * weight)
       })
     }
     mod(e, t, true)
@@ -341,43 +405,64 @@ export class Rack {
     o.stop(t + 0.05)
   }
 }
-export async function render(p) {
+export async function render(p, bits = 16) {
   const rate = 44100,
     beat = beatLen(p),
     frames = Math.round(beat * p.bars * 4 * rate)
   const c = new OfflineAudioContext(2, frames * 2, rate),
     rack = new Rack(c, p.volume)
   rack.tempo(p)
-  p.tracks.forEach((t, i) => (rack.buses[i].gain.value = t.vol))
+  p.tracks.forEach((t, i) => rack.bus(i, t.vol))
   for (const e of loopEvents(p))
     for (let k = 0; k < 2; k++)
       rack.event(e, e.start * beat + (k * frames) / rate, beat)
   const data = await c.startRendering(),
-    buf = new ArrayBuffer(44 + frames * 4),
+    width = bits / 8,
+    offset = bits === 32 ? 56 : 44,
+    buf = new ArrayBuffer(offset + frames * width * 2),
     view = new DataView(buf)
+  const u32 = (at, n) => view.setUint32(at, n, true)
+  const u16 = (at, n) => view.setUint16(at, n, true)
   function put(i, str) {
-    for (let a of str) view.setUint8(i++, a.charCodeAt(0))
+    for (const a of str) view.setUint8(i++, a.charCodeAt(0))
   }
   put(0, 'RIFF')
-  view.setUint32(4, buf.byteLength - 8, true)
+  u32(4, buf.byteLength - 8)
   put(8, 'WAVEfmt ')
-  view.setUint32(16, 16, true)
-  view.setUint16(20, 1, true)
-  view.setUint16(22, 2, true)
-  view.setUint32(24, rate, true)
-  view.setUint32(28, rate * 4, true)
-  view.setUint16(32, 4, true)
-  view.setUint16(34, 16, true)
-  put(36, 'data')
-  view.setUint32(40, frames * 4, true)
+  u32(16, 16)
+  u16(20, bits === 32 ? 3 : 1)
+  u16(22, 2)
+  u32(24, rate)
+  u32(28, rate * width * 2)
+  u16(32, width * 2)
+  u16(34, bits)
+  if (bits === 32) {
+    put(36, 'fact')
+    u32(40, 4)
+    u32(44, frames)
+  }
+  put(offset - 8, 'data')
+  u32(offset - 4, frames * width * 2)
+  let peak = 0
   for (let ch = 0; ch < 2; ch++) {
-    let samples = data.getChannelData(ch)
-    for (let i = 0; i < frames; i++)
-      view.setInt16(
-        44 + i * 4 + ch * 2,
-        clamp(samples[i + frames], -1, 1) * 32767,
-        true,
-      )
+    const a = data.getChannelData(ch)
+    for (let i = frames; i < 2 * frames; i++)
+      peak = Math.max(peak, Math.abs(a[i]))
+  }
+  if (!Number.isFinite(peak)) throw Error('amplitude')
+  const trim = peak > 0.98 ? 0.98 / peak : 1
+  for (let ch = 0; ch < 2; ch++) {
+    const a = data.getChannelData(ch)
+    for (let i = 0; i < frames; i++) {
+      const pos = offset + (i * 2 + ch) * width,
+        x = a[i + frames]
+      if (bits === 32) view.setFloat32(pos, x, true)
+      else {
+        const n = Math.round(x * trim * (2 ** (bits - 1) - 1))
+        u16(pos, n)
+        if (bits === 24) view.setUint8(pos + 2, n >> 16)
+      }
+    }
   }
   return new Blob([buf], { type: 'audio/wav' })
 }

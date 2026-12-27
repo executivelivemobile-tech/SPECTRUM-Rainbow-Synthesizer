@@ -1,4 +1,43 @@
-# Verificação da entrega 1.0.0
+# Verificação do SPECTRUM
+
+## 1.1.0 · Vibe Moves
+
+Use o servidor do README e os pré-requisitos abaixo. A medição espectral opcional requer NumPy. A câmera pode ser simulada com a imagem de referência descrita na seção histórica.
+
+```sh
+npm test
+python3 tests/vibe.py
+python3 tests/test.py
+python3 tests/touch.py
+python3 tests/camera_errors.py
+python3 tests/pitch.py
+python3 tests/latency.py
+python3 tests/camera.py hands.y4m
+FALLBACK=1 python3 tests/camera.py hands.y4m
+python3 tests/latency.py hands.y4m
+```
+
+- O teste numérico verifica as posições nas fronteiras, silêncio, salto do relógio, grade individual, reversão, velocidade, duas afinações e três ritmos com o mesmo gesto. O teste de MIDI lê o arquivo e confere uma porta simulada, com configuração de bend, canais distintos e volta ao centro.
+- O teste integrado verifica toque, arraste, ausência de ataque sem dedos, duas vozes simultâneas, gravação, captura de 256 instantes em dois compassos, recuperação, rejeição de JSON malformado, impressão em camada e exportação WAV e MIDI. Larguras de 320 a 1.280 px. O teste de regressão cobre os 12 timbres, o demo legado, o modo Livre e até 1.440 px.
+- Com o vídeo Y4M, o detector real em Chromium reconheceu duas mãos e gravou oito identidades de dedos. Também foi testada a alternativa de processamento sem worker. O vídeo é pré-gravado, sem movimento natural. A detecção dos polegares ficou fora da evidência desse quadro.
+- O ensaio de afinação soma os canais no PCM float e compara o início e o final de duas vozes com FFT, com e sem efeitos. Resultados em [qualidade sonora](QUALIDADE-SONORA.md).
+- Para repetir no portátil, gere o HTML, sirva-o sozinho como index.html em outra porta e ajuste URL nos testes vibe.py e camera.py. Os testes pitch.py, latency.py e test.py importam módulos por endereço e precisam da versão modular.
+
+### Atraso no navegador
+
+Chromium headless em Linux com limite de duas CPUs e câmera simulada de 25 fps. O teste de impulso offline a 48 kHz encontrou o primeiro sinal após 288 amostras no compressor e imediatamente no perfil rápido. A diferença de 6 ms vale para a etapa do master. O dispositivo de saída e o ataque do timbre acrescentam seus próprios tempos.
+
+| Etapa na mesma execução | Duas mãos, mediana / P95 | Uma mão, mediana / P95 |
+|---|---|---|
+| Leitura do quadro até o resultado | 108,4 / 156,6 ms · 66 amostras | 61,4 / 109,1 ms · 70 amostras |
+| Reconhecimento dentro dessa etapa | 98,6 / 153,6 ms · 66 | 54,1 / 100,7 ms · 70 |
+| Atraso ao solicitar o ataque após a fronteira do bloco | 4,8 / 13,7 ms · 46 | 5,3 / 13,2 ms · 29 |
+
+A API reportou 10 ms de base e 30 ms de saída estimada na máquina virtual. O caminho direto não informou o instante da captura física. O contador registrou um passo vencido na janela que incluiu a troca para uma mão. As medições de agendamento excluem passos vencidos. Os valores variam conforme a carga, a câmera e o dispositivo. As janelas de medição e alguns tempos se sobrepõem. Evite somá-los como se fossem um teste acústico.
+
+Para comparar no dispositivo, deixe a aba visível, estabilize o reconhecimento, zere o painel em Configurações → Latência e toque 60 segundos mantendo a iluminação e o andamento. Repita com uma mão e duas. Verifique P95 e passos vencidos. O painel mantém as últimas 240 amostras por etapa. A espera musical pelo próximo bloco é independente. Gravar simultaneamente o gesto e o som com equipamento externo continua necessário para medir o atraso completo.
+
+## Verificação histórica da entrega 1.0.0
 
 ## Resultado observado
 

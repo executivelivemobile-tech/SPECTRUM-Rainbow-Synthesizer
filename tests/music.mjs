@@ -45,5 +45,5 @@ assert.equal(loopEvents(project).length, 4)
 project.tracks[0].mute = true
 assert.equal(loopEvents(project).length, 0)
 assert.equal(midi(project).type, 'audio/midi')
-assert.equal(presets.length, 11)
+assert.equal(presets.length, 12)
 console.log('OK · grade, acordes, condução de vozes, mixer e MIDI')

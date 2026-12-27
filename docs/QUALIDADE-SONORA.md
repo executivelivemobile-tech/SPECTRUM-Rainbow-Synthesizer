@@ -2,6 +2,16 @@
 
 **Meta de produto confirmada.** O músico deve poder escolher o SPECTRUM pela qualidade do som e pela expressividade do gesto em uma produção no FL Studio. A referência inclui os instrumentos nativos dessa estação e VSTis de alto nível. A comparação auditiva continua pendente. Este documento define um plano de avaliação para a próxima versão.
 
+## Evidências da versão 1.1.0
+
+O timbre solista Luz de Seda combina dois espectros de cordas, ataque dinâmico, ressonância de corpo e uníssono estéreo. No primeiro teste em mono, dois osciladores simétricos enfraqueceram o fundamental no final do Sol. A revisão deu 66% do peso ao oscilador central e 17% a cada lateral. O teste de regressão exige presença do fundamental e erro inferior a 1 Hz nas janelas analisadas.
+
+Em Chromium, tests/pitch.py encontrou 130,88 e 164,86 Hz no início e 130,88 e 195,99 Hz no final do trecho, com e sem os efeitos. O Dó se manteve e o Mi chegou ao Sol. A curva de bend passou de zero para 300 cents no segundo gesto. Isso verifica os pontos de chegada deste ensaio e a independência da primeira voz.
+
+O exemplo **Travessia**, produzido em app/travessia.js, traz quatro compassos a 96 BPM. A primeira camada veio de uma trajetória sintética de 512 instantes. As outras contêm acordes e teclas, baixo e bateria. O WAV PCM24 de 10 segundos exportado com resposta rápida mediu −24,3 LUFS integrados e −11,1 dBTP em FFmpeg com EBU R128. O nível deixa margem para mixagem. O instrumento também entrega PCM16 e float32.
+
+A transmissão e o arquivo MIDI incluem a curva de pitch bend por gesto, pressão, CC11 e CC74. A validação usou porta simulada e leitura de arquivo. Restam o teste com DAW, a comparação cega em volume equivalente e as medições acústicas. A qualidade relativa a plugins comerciais permanece sem avaliação.
+
 ## Primeiro teste de escuta
 
 Imagine dois dedos sustentando Dó e Mi. Um deles desliza de Mi até Sol, cresce em intensidade e faz um vibrato curto. O outro mantém o Dó estável. Ao soltar o dedo que fez o vibrato, o Dó continua. A frase termina com dois ataques curtos nos blocos marcados.
@@ -37,4 +47,4 @@ Os nomes são exemplos de instrumentos para avaliar a mesma função musical. De
 - A revisão de `app/audio.js` identificou síntese Web Audio, efeitos e compressor na soma. O exportador grava WAV PCM estéreo em 44,1 kHz e 16 bits. Avaliar também saída de 24 bits ou ponto flutuante para mixagem futura. A profundidade de bits, sozinha, não determina a qualidade de um timbre.
 - Em `app/clock.js`, o MIDI exportado usa notas arredondadas e CC11 e CC74. A saída expressiva ao vivo envia pressão de canal e CC74. Nenhum dos dois caminhos transmite hoje a curva de pitch bend do gesto. O formato de projeto conserva os pontos de afinação capturados pelo motor interno. A primeira prioridade técnica proposta é preservar o movimento por voz na ida para a DAW.
 - Medição por FFmpeg com EBU R128 e pico verdadeiro do [exemplo Horizonte](../Horizonte.wav) de 9,41 s, em estéreo, 44,1 kHz e 16 bits. Volume integrado de −25,5 LUFS e pico verdadeiro de −12,2 dBTP. O trecho tem margem de nível. Essa medição não avalia naturalidade nem comprova equivalência com VSTis.
-- Não há resultado de escuta cega ou ensaio com FL Studio e plugins externos nesta revisão. A programação permanece em pausa. A primeira decisão artística sugerida é escolher o solista que melhor revela o deslizamento dos dedos.
+- Não há resultado de escuta cega ou ensaio com FL Studio e plugins externos nesta revisão. Esse registro anterior explica a prioridade dada à voz solista em 1.1.0.

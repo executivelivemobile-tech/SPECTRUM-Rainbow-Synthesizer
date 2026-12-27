@@ -138,14 +138,16 @@ export class Surface {
         continue
       let k = exp(-max(0, c.now - end) * 6)
       if (k < 0.003) continue
+      const pt = e.auto.findLast((a) => (a.dt * 60) / p.bpm <= c.now - at) || e
       for (let n of e.notes) {
+        n += pt.b / 100
         let j =
           e.patch.engine === 'Bateria'
             ? n - 36
             : ns
                 .map((a) => abs(a - n))
                 .reduce((a, v, i, r) => (r[a] > v ? i : a), 0)
-        active[j] = max(active[j], k * e.x)
+        active[j] = max(active[j], k * pt.x)
         pitch = hz(n) / 440
         morph = e.m
       }
@@ -153,6 +155,9 @@ export class Surface {
     for (let i = 0; i < 10; i++) u[i] += (active[i] - u[i]) * 0.32
     if (c.held.size) morph = Array.from(c.held.values()).at(-1).m
     this.ui(u, this.data)
+    // Keep the UI at display speed while reducing canvas work during recognition.
+    if (this.light && ms - this.lastDraw < 40) return
+    this.lastDraw = ms
     if (this.worker) {
       // At most one pending draw. Audio and gestures never wait for a frame.
       if (!this.busy) {
@@ -160,6 +165,7 @@ export class Surface {
         this.worker.postMessage({
           state: {
             p: { space: sp },
+            light: this.light,
             hands: this.hands,
             sphere: this.sphere,
             data: this.data,
@@ -250,7 +256,7 @@ export class Surface {
         g.fillText(noteName(ns[i]), x, y + 4)
       }
     }
-    for (let i = 0; i < w * 0.53; i++) {
+    for (let i = 0; i < w * (this.light ? 0.19 : 0.53); i++) {
       let x = rand(i + 65) * w,
         k = Math.floor((x / w) * 10),
         y =
@@ -298,7 +304,7 @@ export class Surface {
       q = t * 0.52,
       amp = h * (0.244 + 0.065 * power),
       mid = h * 0.477,
-      dx = max(1.8, w / 380)
+      dx = max(1.8, w / (this.light ? 185 : 380))
     g.strokeStyle = grad
     const values = []
     for (let x = -2; x <= w + dx; x += dx) {
@@ -358,14 +364,20 @@ export class Surface {
       g.stroke()
     }
     for (let l = 0; l < 2; l++) {
-      for (let j = 8; j > 0; j--) {
+      for (let j = 8; j > 0; j -= this.light ? 3 : 1) {
         g.lineWidth = j * j * 0.82
         g.globalAlpha = 0.007 + (8 - j) * 0.005
         path(0, l)
       }
     }
     for (let l = 0; l < 3; l++) {
-      const count = l === 0 ? 50 : l === 1 ? 36 : 23
+      const count = this.light
+        ? [24, 16, 10][l]
+        : l === 0
+          ? 50
+          : l === 1
+            ? 36
+            : 23
       for (let j = 0; j <= count; j++) {
         let s = j / count
         g.lineWidth = j === 0 ? 1.65 : 0.78

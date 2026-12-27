@@ -2,6 +2,7 @@ import { icon as I } from './icons.js'
 import {
   clamp,
   initial,
+  newVibe,
   steps,
   scales,
   names,
@@ -14,9 +15,12 @@ import {
   loopEvents,
   beatLen,
 } from './music.js'
+import { travessia } from './travessia.js'
 import { Clock, midi } from './clock.js'
 import { render } from './audio.js'
 import { Surface, color } from './surface.js'
+import { validVibe, freeze } from './vibe.js'
+import { moveUI } from './moves-ui.js'
 import { Camera } from './camera.js'
 const $ = (id) => document.getElementById(id),
   all = (s) => [...document.querySelectorAll(s)]
@@ -39,6 +43,7 @@ let timer,
 const c = new Clock(p, refresh, checkpoint)
 const s = new Surface($('field'), p, c, visual)
 const cam = new Camera(p, c, s, notify, refresh)
+const moves = moveUI(c, refresh, notify, openPage, modal)
 const esc = (v) =>
   String(v)
     .replaceAll('&', '&amp;')
@@ -61,7 +66,10 @@ function checkpoint() {
 function restore(data) {
   c.stop()
   cam.reset()
+  c.moves.source = 'live'
+  c.timing.reset()
   Object.assign(p, structuredClone(data))
+  s.light = cam.on && p.vibe.fast
   c.mix()
   refresh()
 }
@@ -153,7 +161,7 @@ function chrome() {
     'preset',
     'Timbre',
     presets.map((x) => x.name),
-  )}<div class="group">${btn('prev', 'chevron-left', 'Timbre anterior', 'arrow')}${btn('next', 'chevron-right', 'Próximo timbre', 'arrow')}</div></div>${sep}${choose('root', 'Tom', names)}${sep}${choose('scale', 'Escala', dict(Object.keys(scales)), p, '', 'scale')}${sep}<div class="group" id="oct">${btn('lower', 'minus', 'Diminuir oitava', 'arrow')}<div style="text-align:center"><span class="caption">Oitava</span><strong>${p.oct}</strong></div>${btn('higher', 'plus', 'Aumentar oitava', 'arrow')}</div>${sep}${btn('cam', cam.on ? 'video-off' : 'video', 'Alternar câmera', cam.on ? 'ghost active' : 'primary', cam.on ? 'Desligar câmera' : cam.busy ? 'Cancelar' : 'Ativar câmera', 'camera')}`
+  )}<div class="group">${btn('prev', 'chevron-left', 'Timbre anterior', 'arrow')}${btn('next', 'chevron-right', 'Próximo timbre', 'arrow')}</div></div>${sep}${choose('root', c.moves.on ? 'Pitch' : 'Tom', names)}${sep}${choose('scale', 'Escala', dict(Object.keys(scales)), p, '', 'scale')}${sep}<div class="group" id="oct">${btn('lower', 'minus', 'Diminuir oitava', 'arrow')}<div style="text-align:center"><span class="caption">Oitava</span><strong>${p.oct}</strong></div>${btn('higher', 'plus', 'Aumentar oitava', 'arrow')}</div>${sep}${btn('cam', cam.on ? 'video-off' : 'video', 'Alternar câmera', cam.on ? 'ghost active' : 'primary', cam.on ? 'Desligar câmera' : cam.busy ? 'Cancelar' : 'Ativar câmera', 'camera')}`
   $('stageTop').innerHTML =
     pill(
       'space',
@@ -182,15 +190,17 @@ function chrome() {
   $('gesture').textContent = ''
 }
 function transport() {
+  moves.bar()
   $('transport').innerHTML =
     `<div class="group" id="controls">${btn('play', c.running ? 'square' : 'play', c.running ? 'Parar' : 'Reproduzir', 'round', '', 'play')}${btn('record', '', c.rec ? 'Finalizar gravação' : 'Gravar camada ' + (p.track + 1), 'round' + (c.rec ? ' recording' : ''), '<span></span>', 'record')}${btn('metro', 'metronome', 'Metrônomo', 'ico' + (p.metro ? ' active' : ''))}</div>${sep}
  <label class="group tempo"><input aria-label="BPM" type="number" id="bpm" value="${p.bpm}" min="40" max="240"><span class="caption">BPM</span></label>
  <div id="steps" aria-label="Sequenciador"></div>${sep}
- ${choose('division', 'Quantização', divisions)}${sep}
+ ${c.moves.on ? moves.pattern() : choose('division', 'Quantização', divisions)}${sep}
  <div id="volume" class="group">${btn('mute', p.volume ? 'volume-2' : 'volume-x', 'Silenciar ou restaurar volume')}${range('vol', p.volume, 0, 1, 0.01, 'Volume')}<div id="meter">${'<i></i>'.repeat(11)}</div></div>`
   paintSteps()
 }
 function paintSteps() {
+  if (c.moves.on) return moves.steps()
   const t = p.tracks[p.track],
     base = (Math.floor(Math.max(0, c.beat) / 4) % p.bars) * 4
   $('steps').innerHTML = Array.from({ length: 16 }, (_, i) =>
@@ -209,15 +219,20 @@ let beatStep = -1,
   lastStatus = '',
   lastInfo = 0
 function visual(u, data) {
+  moves.draw()
   const t = c.running ? Math.max(0, c.beat) : 0,
     k = Math.floor(t * 4) % 16
   if (
+    !c.moves.on &&
     $('steps') &&
     Number($('steps').dataset.base) !== (Math.floor(t / 4) % p.bars) * 4
   )
     paintSteps()
   Array.from($('steps').children).forEach((v, i) =>
-    v.classList.toggle('beat', k === i),
+    v.classList.toggle(
+      'beat',
+      c.moves.on ? c.running && c.moves.step === i : k === i,
+    ),
   )
   if (k !== beatStep) {
     all('.pad').forEach((el) =>
@@ -254,18 +269,52 @@ function visual(u, data) {
     lastInfo = performance.now()
     const ms = (n) =>
       Number.isFinite(n) ? n.toFixed(1) + ' ms' : 'indisponível'
+    const stat = (k, label) => {
+      const r = c.timing.stats(k)
+      return r
+        ? label +
+            ' · ' +
+            ms(r.median) +
+            ' / ' +
+            ms(r.p95) +
+            ' (' +
+            r.count +
+            ')'
+        : label + ' · sem dados'
+    }
     $('perf').innerHTML = [
-      'Captura até quadro · ' + ms(cam.on ? cam.capture : null),
-      'Intervalo dos quadros processados · ' +
-        ms(cam.on ? cam.frameTime : null),
-      'Reconhecimento · ' + ms(cam.on ? cam.ms : null),
-      'Espera agendada · ' + ms(c.c ? c.wait : null),
-      'Saída estimada · ' + ms(c.c?.outputLatency * 1000),
+      '<strong>Mediana / P95 (amostras)</strong>',
+      ...(cam.on
+        ? [
+            'Câmera · ' +
+              (cam.fps ? Math.round(cam.fps) + ' fps' : 'taxa indisponível') +
+              (cam.reader ? ' · direta' : ' · vídeo'),
+            stat('frame', 'Intervalo entre quadros'),
+            stat('capture', 'Captura até quadro'),
+            stat('detect', 'Reconhecimento'),
+            stat('pipeline', 'Quadro até resultado'),
+          ]
+        : ['Câmera desligada']),
+      c.moves.on
+        ? stat('attack', 'Atraso ao disparar bloco')
+        : 'Espera agendada · ' + ms(c.c ? c.wait : null),
+      'Passos atrasados ignorados · ' + (c.timing.stats('late')?.count || 0),
+      'Base do áudio · ' + ms(c.c?.baseLatency * 1000),
+      'Saída estimada · ' +
+        ms(c.c?.outputLatency > 0 ? c.c.outputLatency * 1000 : null),
       'Vozes em processamento · ' + (c.r?.voices.size || 0),
     ].join('<br>')
   }
 }
 function refresh(why) {
+  if (why === 'captured') notify('Trajetória pronta. Experimente outro ritmo.')
+  if (why === 'empty')
+    notify('Nenhum movimento capturado. Toque ou mostre a mão durante a volta.')
+  if (why === 'event' && c.moves.on) {
+    saveLocal()
+    if (page === 'loops' && modal.open) drawDialog()
+    return
+  }
   if (why === 'full') return notify('Limite de 2.048 eventos nesta camada.')
   if (why !== 'event') {
     chrome()
@@ -333,6 +382,7 @@ function setupMode(i) {
   )
 }
 function perform(id, x, y, first) {
+  if (c.moves.on) return c.moves.contact(id, x, y)
   let i = s.hit(x, y),
     h = c.held.get(id),
     sculpt = p.space === 6
@@ -370,7 +420,10 @@ field.onpointerdown = field.onpointermove = pointer
 field.onlostpointercapture =
   field.onpointercancel =
   field.onpointerup =
-    (e) => c.up('ptr' + e.pointerId)
+    (e) => {
+      c.moves.lift('ptr' + e.pointerId)
+      c.up('ptr' + e.pointerId)
+    }
 const codes = [
   'KeyA',
   'KeyS',
@@ -403,11 +456,16 @@ window.onkeydown = (e) => {
   let i = codes.indexOf(e.code)
   if (i >= 0) {
     e.preventDefault()
+    if (c.moves.on) return c.moves.contact('key' + e.code, (i + 0.5) / 10, 0.25)
     c.down('key' + e.code, i)
   }
 }
-window.onkeyup = (e) => c.up('key' + e.code)
+window.onkeyup = (e) => {
+  c.moves.lift('key' + e.code)
+  c.up('key' + e.code)
+}
 window.onblur = () => {
+  c.moves.clear()
   c.offAll()
   cam.reset()
 }
@@ -427,7 +485,7 @@ window.onpagehide = () => {
 function toggle() {
   if (c.running) return c.stop()
   c.start()
-  if (!p.metro && !loopEvents(p).length)
+  if (!c.moves.on && !p.metro && !loopEvents(p).length)
     notify('Loop vazio. Toque uma nota ou abra Horizonte no menu de projetos.')
 }
 function download(blob, name) {
@@ -503,7 +561,12 @@ function synth() {
           pick(
             'blend',
             'Misturar com outro timbre',
-            { '-1': 'Desligado', ...presets.slice(0, -1).map((t) => t.name) },
+            {
+              '-1': 'Desligado',
+              ...Object.fromEntries(
+                presets.flatMap((t, i) => (i === 10 ? [] : [[i, t.name]])),
+              ),
+            },
             o,
           ),
       ) +
@@ -574,7 +637,9 @@ function assist() {
             slider('human', 'Humanização'),
         ) +
         hint(
-          'Só gravação mantém a resposta imediata. Estrita espera a próxima divisão. Humanização desloca o arpejo e a reprodução ao vivo em até 20 ms.',
+          c.moves.on
+            ? 'Em Vibe Moves, os blocos controlam ataques e o gate controla o fim. Swing e groove deslocam os blocos. Quantização e arpejo são do modo Livre.'
+            : 'Só gravação mantém a resposta imediata. Estrita espera a próxima divisão. Humanização desloca o arpejo e a reprodução ao vivo em até 20 ms.',
         ))
   )
 }
@@ -655,15 +720,33 @@ function settings() {
           hint(
             'CC aprendido · ' +
               (mapping ?? 'nenhum') +
-              '. Use uma porta virtual do sistema para chegar à DAW. A expressão distribui os gestos por canais e envia pressão e CC74. Evite conectar a saída à mesma entrada.',
+              '. Use uma porta virtual do sistema para chegar à DAW. Vibe Moves usa canais independentes, pressão, CC11, CC74 e pitch bend de ±48 semitons. O botão de expressão estende esse envio ao modo Livre. Evite conectar a saída à mesma entrada.',
           )
         : action('midiConnect', 'cable', 'Conectar MIDI') +
           hint(
             'Requer Web MIDI, permissão do navegador e uma porta disponível.',
           ),
-      '<p id="perf"></p>' +
+      '<div class="row">' +
+        action(
+          'timing',
+          'audio-waveform',
+          p.vibe.fast ? 'Resposta rápida ligada' : 'Ligar resposta rápida',
+          p.vibe.fast ? 'active' : '',
+        ) +
+        action(
+          'hands',
+          '',
+          'Rastrear · ' + (cam.numHands === 2 ? 'duas mãos' : 'uma mão'),
+          cam.numHands === 1 ? 'active' : '',
+        ) +
+        action('measure', '', 'Zerar medições') +
+        '</div>' +
         hint(
-          'Use a câmera e toque uma nota. As estimativas dependem do navegador. O intervalo dos quadros inclui a espera pelo processamento anterior. A espera agendada inclui a quantização. A medição acústica completa exige teste externo.',
+          'A resposta rápida pede 60 fps, prioriza o quadro mais recente e usa proteção de picos sem antecipação. Se tocar com uma mão, selecione uma mão para reduzir o processamento. Ao mudar de perfil, o transporte é interrompido e a câmera ativa é reiniciada.',
+        ) +
+        '<p id="perf"></p>' +
+        hint(
+          'Toque durante alguns compassos. O P95 cobre 95% das últimas 240 medições de cada etapa. O reconhecimento faz parte do tempo do quadro até o resultado. O atraso do bloco mede o relógio de áudio até o disparo, sem a espera pelo ritmo. O atraso acústico exige medição externa.',
         ),
     ][tab]
   )
@@ -776,10 +859,13 @@ function eventEditor() {
 function projects() {
   return (
     [
+      ['travessia', 'circle-play', 'Ouvir Travessia', 'Vibe Moves · 4 camadas'],
       ['demo', 'circle-play', 'Ouvir Horizonte', 'Exemplo · 4 camadas'],
       ['save', 'save', 'Baixar projeto', 'JSON'],
       ['open', 'upload', 'Abrir projeto', 'JSON'],
       ['wav', 'audio-waveform', 'Exportar áudio', 'WAV · 44,1 kHz'],
+      ['wav24', 'audio-waveform', 'WAV · PCM 24 bits', '44,1 kHz'],
+      ['wav32', 'audio-waveform', 'WAV · float 32 bits', '44,1 kHz'],
       ['mid', 'piano', 'Exportar notas', 'MIDI'],
       ['new', 'file-plus-2', 'Novo projeto', ''],
     ]
@@ -788,7 +874,7 @@ function projects() {
       )
       .join('') +
     hint(
-      'O exemplo substitui a execução atual e pode ser desfeito na Loop Station. Sua sessão é restaurada neste navegador. Baixe o JSON para manter uma cópia portátil. As exportações usam o loop das camadas audíveis. O MIDI leva notas e controles, sem o áudio dos timbres.',
+      'O exemplo substitui a execução atual e pode ser desfeito na Loop Station. Sua sessão é restaurada neste navegador. Baixe o JSON para manter uma cópia portátil. As exportações incluem as camadas audíveis e a trajetória selecionada. Para salvar o som ao vivo, grave na camada. O MIDI leva notas e controles, sem o áudio dos timbres. Para os slides use canais independentes com bend de ±48 semitons.',
     )
   )
 }
@@ -796,7 +882,14 @@ function guide() {
   return (
     tabs(['Tocar', 'Esculpir', 'Produzir']) +
     [
-      '<h3>Toque as cores</h3>' +
+      '<h3>Vibe Moves</h3>' +
+        hint(
+          'Escolha a primeira nota em Pitch, a oitava e a escala. Dê play. Segure as teclas ou deslize nas cores. Com a câmera, estenda os dedos. A esquerda é grave, a direita é aguda. Quanto mais alto, mais forte.',
+        ) +
+        hint(
+          'Clique para acender ou apagar um bloco. Arraste por vários para sustentar. Um bloco curto lê o dedo no ataque. Os longos acompanham o deslize e o vibrato. Sem dedos, não há ataque. Use Trajetória para capturar uma volta ou isolar um dedo. Em Por dedo, cada um tem ritmo, oitava e timbre próprios.',
+        ) +
+        '<h3>Livre</h3>' +
         hint(
           'Pressione A S D F G H J K L Ç ou clique na faixa. Deslize para escolher notas e suba para dar intensidade. No teclado internacional, a última tecla é a que fica à direita do L.',
         ) +
@@ -826,6 +919,7 @@ function guide() {
 }
 function drawDialog() {
   const titles = {
+    moves: 'Trajetória e dedos',
     help: 'Como tocar',
     synth: 'Sintetizador',
     settings: 'Configurações',
@@ -843,6 +937,7 @@ function drawDialog() {
     btn('close', 'x', 'Fechar') +
     '</div>' +
     {
+      moves: moves.settings,
       help: guide,
       synth,
       settings,
@@ -888,7 +983,7 @@ function addStep(at, drum = -1) {
   )
   if (k >= 0) t.events.splice(k, 1)
   else {
-    const patch = { ...(isKit ? presets.at(-1) : p.patch) }
+    const patch = { ...(isKit ? presets[10] : p.patch) }
     t.events.push({
       start: at,
       notes: [n],
@@ -970,12 +1065,17 @@ document.addEventListener('click', async (ev) => {
       return cam.start()
     case 'cam':
       if (modal.open) modal.close()
+      if (!cam.on && !cam.busy && c.moves.source !== 'live') {
+        c.moves.release()
+        c.moves.source = 'live'
+      }
       return cam.on || cam.busy ? cam.stop() : cam.start()
     case 'cal':
       modal.close()
       return setTimeout(() => cam.calibrate(), 40)
     case 'sculpt':
       modal.close()
+      moves.mode('free')
       p.space = 6
       break
     case 'full':
@@ -1004,6 +1104,9 @@ document.addEventListener('click', async (ev) => {
       )
       break
     case 'record':
+      if (c.moves.on && c.moves.source !== 'live') return openPage('moves')
+      if (c.moves.capture)
+        return notify('Termine a captura antes de gravar uma camada.')
       return c.record()
     case 'mute':
       if (p.volume) {
@@ -1087,6 +1190,15 @@ document.addEventListener('click', async (ev) => {
         new Blob([JSON.stringify(project())], { type: 'application/json' }),
         'projeto.json',
       )
+    case 'travessia':
+      if (c.rec) c.record()
+      checkpoint()
+      modal.close()
+      restore(travessia())
+      c.start()
+      return notify(
+        'Travessia · A camada 1 contém a melodia da trajetória. Desfaça na Loop Station.',
+      )
     case 'demo': {
       try {
         const data =
@@ -1116,23 +1228,56 @@ document.addEventListener('click', async (ev) => {
       scenes.fill(null)
       return restore(initial())
     case 'wav':
+    case 'wav24':
+    case 'wav32':
     case 'mid': {
       if (c.rec) c.record()
-      if (!loopEvents(p).length)
+      const data = structuredClone(p)
+      data.tracks[data.track].events.push(...freeze(data, c.moves.source))
+      if (!loopEvents(data).length)
         return notify('Grave ou insira notas em uma camada audível primeiro.')
       b.disabled = true
       try {
-        let data = structuredClone(p)
-        if (k === 'wav') notify('Renderizando o loop…')
-        download(k === 'wav' ? await render(data) : midi(data), 'loop.' + k)
+        if (k !== 'mid') notify('Renderizando o loop…')
+        download(
+          k !== 'mid'
+            ? await render(data, Number(k.slice(3)) || 16)
+            : midi(data),
+          k === 'mid' ? 'loop.mid' : 'loop' + k.slice(3) + '.wav',
+        )
         notify('Arquivo gerado.')
       } catch (e) {
+        if (e.message === 'polyphony')
+          return notify(
+            'O MIDI suporta até 14 vozes expressivas simultâneas. Exporte as camadas separadamente.',
+          )
         console.error(e)
         notify('Falha ao exportar. Reduza o loop e tente novamente.')
       } finally {
         b.disabled = false
       }
       return
+    }
+    case 'hands': {
+      const camera = cam.on || cam.busy
+      if (camera) cam.stop()
+      cam.numHands = cam.numHands === 2 ? 1 : 2
+      c.timing.reset()
+      if (camera) cam.start()
+      break
+    }
+    case 'measure':
+      c.timing.reset()
+      return
+    case 'timing': {
+      const camera = cam.on || cam.busy
+      c.stop()
+      if (camera) cam.stop()
+      p.vibe.fast = !p.vibe.fast
+      c.timing.reset()
+      c.mix()
+      if (camera) cam.start()
+      break
     }
     case 'midiConnect':
       return connect()
@@ -1238,6 +1383,16 @@ document.addEventListener('change', (ev) => {
       for (let e of t.events) e.dur = Math.min(e.dur, v * 4 - e.start)
     }
   }
+  if (
+    c.moves.on &&
+    ((k === 'space' && ![0, 3].includes(v)) ||
+      (k === 'mode' && [2, 4].includes(v)))
+  ) {
+    moves.mode('free')
+    notify(
+      'Modo Livre ativo para esta superfície. Volte ao Vibe Moves para usar os blocos.',
+    )
+  }
   obj[k] = v
   if (k === 'preset') setPreset(v)
   if (k === 'mode') setupMode(v)
@@ -1246,6 +1401,9 @@ document.addEventListener('change', (ev) => {
 })
 // Imported projects never provide markup or executable expressions.
 function valid(data) {
+  for (const v of [data.project, ...data.scenes])
+    if (v && v.vibe === undefined) v.vibe = newVibe('free')
+    else if (v?.vibe && v.vibe.fast === undefined) v.vibe.fast = true
   const num = (v, l, h) => Number.isFinite(v) && v >= l && v <= h
   function patch(a) {
     return (
@@ -1265,7 +1423,9 @@ function valid(data) {
         'sync',
       ].every((k) => num(a[k], 0, 4)) &&
       (a.blend === undefined ||
-        (Number.isInteger(a.blend) && num(a.blend, -1, 9))) &&
+        (Number.isInteger(a.blend) &&
+          num(a.blend, -1, presets.length - 1) &&
+          a.blend !== 10)) &&
       num(a.unison, 1, 4) &&
       num(a.cut, 30, 20000) &&
       num(a.rate, 0, 20) &&
@@ -1277,6 +1437,7 @@ function valid(data) {
     num(e.start, 0, 32) &&
     num(e.dur, 0, 32) &&
     patch(e.patch) &&
+    Array.isArray(e.auto) &&
     Array.isArray(e.notes) &&
     e.notes.length > 0 &&
     e.notes.length <= 8 &&
@@ -1286,13 +1447,14 @@ function valid(data) {
         num(pt.m, 0, 1) &&
         num(pt.x, 0, 1) &&
         num(pt.filter, -10, 10) &&
-        num(pt.b, -3000, 3000) &&
+        num(pt.b, -4800, 4800) &&
         (pt === e || num(pt.dt, 0, 32)),
     )
   const verify = (v) =>
     v &&
     Object.keys(v).every((k) => Object.hasOwn(initial(), k)) &&
     Object.keys(initial()).every((k) => typeof initial()[k] === typeof v[k]) &&
+    validVibe(v.vibe) &&
     Object.hasOwn(scales, v.scale) &&
     ['Fixa', 'I · V · vi · IV', 'vi · IV · I · V', 'ii · V · I · I'].includes(
       v.progress,
@@ -1363,7 +1525,16 @@ $('file').onchange = async (e) => {
 }
 try {
   let data = localStorage.getItem('spectrum.v1')
-  if (data) loadData(JSON.parse(data))
+  if (data) {
+    const old = JSON.parse(data)
+    if (
+      old.project?.vibe === undefined &&
+      !old.project.tracks.some((t) => t.events.length) &&
+      old.project.space === 0
+    )
+      old.project.vibe = newVibe()
+    loadData(old)
+  }
 } catch {
   notify('Não foi possível restaurar a sessão local.')
 }

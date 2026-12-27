@@ -71,12 +71,14 @@ export class Camera {
     this.token = 0
     this.devices = []
     this.device = ''
+    this.numHands = 2
     setInterval(() => {
       if (this.on && performance.now() - this.last > 330) this.reset()
     }, 80)
   }
   reset() {
     this.clock.offAll('hand')
+    this.clock.moves?.clear('hand')
     this.slots.clear()
     this.surface.hands = []
     this.frozen = false
@@ -109,8 +111,11 @@ export class Camera {
     if (this.cb != null) this.video.cancelVideoFrameCallback?.(this.cb)
     this.cb = null
     this.reset()
+    this.reader?.cancel().catch(() => {})
+    this.reader = null
     this.stream?.getTracks().forEach((t) => t.stop())
     this.stream = null
+    this.surface.light = false
     this.worker?.terminate()
     this.worker = null
     this.detector?.close()
@@ -159,7 +164,7 @@ export class Camera {
               : { facingMode: { ideal: 'user' } }),
             width: { ideal: 640 },
             height: { ideal: 480 },
-            frameRate: { ideal: 30 },
+            frameRate: { ideal: this.p.vibe.fast ? 60 : 30 },
           },
           audio: false,
         })
@@ -182,9 +187,11 @@ export class Camera {
       }
       clearTimeout(this.timeout)
       this.stream = stream
+      this.surface.light = this.p.vibe.fast
       const track = stream.getVideoTracks()[0]
       if (!track) return this.fail('NotFoundError', token)
       this.device = track.getSettings?.().deviceId || ''
+      this.fps = track.getSettings?.().frameRate
       track.onended = () => this.fail('ended', token)
       track.onmute = () => {
         if (current()) {
@@ -223,17 +230,45 @@ export class Camera {
         clearTimeout(this.timeout)
         this.last = performance.now()
         this.prev = undefined
+        this.capture = null
+        if (
+          this.p.vibe.fast &&
+          this.worker &&
+          window.MediaStreamTrackProcessor
+        ) {
+          try {
+            this.reader = new MediaStreamTrackProcessor({
+              track,
+              maxBufferSize: 1,
+            }).readable.getReader()
+          } catch {
+            this.reader = null
+          }
+        }
         this.on = true
         this.busy = false
         this.label('Mostre a mão')
         this.refresh()
-        this.notify('Aproxime polegar e indicador para tocar.')
+        this.notify(
+          this.clock.moves?.on
+            ? 'Dê play e estenda os dedos sobre as cores.'
+            : 'Aproxime polegar e indicador para tocar.',
+        )
         next()
       }
       const receive = (data) => {
         if (!current()) return
         this.last = performance.now()
         this.ms = data.ms
+        this.clock.timing?.add('frame', this.frameTime)
+        this.clock.timing?.add('detect', this.ms)
+        this.clock.timing?.add('pipeline', this.last - this.prev)
+        this.clock.timing?.add('capture', this.capture)
+        if (this.last - this.prev > 330) {
+          this.reset()
+          this.label('Quadro atrasado · aguardando vídeo')
+          return next()
+        }
         if (!document.hidden && !track.muted)
           this.process(data.hands, this.last)
         const count = data.hands.length
@@ -252,6 +287,8 @@ export class Camera {
       const fallback = async (error) => {
         if (!current() || fallbackStarted) return
         fallbackStarted = true
+        this.reader?.cancel().catch(() => {})
+        this.reader = null
         this.worker?.terminate()
         this.worker = null
         clearTimeout(this.timeout)
@@ -259,7 +296,7 @@ export class Camera {
         this.label('Iniciando modo compatível…')
         console.warn('Visão em modo compatível', error)
         try {
-          const detector = await loadDetector(assets)
+          const detector = await loadDetector(assets, this.numHands)
           if (!current()) {
             detector.close()
             return
@@ -271,7 +308,7 @@ export class Camera {
           this.fail('model', token)
         }
       }
-      const frame = async (now, info) => {
+      const frame = async (now, info, raw) => {
         if (!current()) return
         clearTimeout(this.timeout)
         this.timeout = setTimeout(() => this.fail('video', token), 11000)
@@ -282,21 +319,46 @@ export class Camera {
         try {
           if (this.detector)
             return receive(detect(this.detector, this.video, now))
-          const img = await createImageBitmap(this.video)
+          const img = await createImageBitmap(raw || this.video)
           if (!current() || !this.worker) {
             img.close()
             return
           }
           this.worker.postMessage({ time: now, img }, [img])
         } catch (e) {
+          if (raw) return closeReader()
           if (this.detector) this.fail('model', token)
           else fallback(e)
         }
+      }
+      const closeReader = () => {
+        if (!current()) return
+        this.reader?.cancel().catch(() => {})
+        this.reader = null
+        next()
       }
       const next = () => {
         if (!current()) return
         clearTimeout(this.timeout)
         this.timeout = setTimeout(() => this.fail('video', token), 11000)
+        if (this.reader && this.worker) {
+          const reader = this.reader
+          reader
+            .read()
+            .then(async ({ value, done }) => {
+              try {
+                if (!current() || this.reader !== reader) return
+                if (done) return closeReader()
+                await frame(performance.now(), null, value)
+              } finally {
+                value?.close()
+              }
+            })
+            .catch(() => {
+              if (reader === this.reader) closeReader()
+            })
+          return
+        }
         if (this.video.requestVideoFrameCallback)
           this.cb = this.video.requestVideoFrameCallback(frame)
         else this.frameTimer = setTimeout(() => frame(performance.now()), 40)
@@ -323,6 +385,7 @@ export class Camera {
         }
         worker.postMessage({
           init: true,
+          numHands: this.numHands,
           module: portable?.visionModule,
           assets,
         })
@@ -372,7 +435,9 @@ export class Camera {
           let k =
             r < p.dead
               ? 0.06
-              : clamp((0.24 + v * 0.42) * p.sensitivity, 0.15, 0.95)
+              : p.vibe.fast
+                ? clamp(0.55 + (r / dt) * 0.72, 0.55, 0.98)
+                : clamp((0.24 + v * 0.42) * p.sensitivity, 0.15, 0.95)
           return {
             x: a.x + (pt.x - a.x) * k,
             y: a.y + (pt.y - a.y) * k,
@@ -424,6 +489,7 @@ export class Camera {
         this.slots.delete(key)
       }
     s.hands = slots
+    if (c.moves?.on && !this.samples) c.moves.hands(slots)
     if (!slots.length) {
       if (!this.slots.size) this.reset()
       return
@@ -463,6 +529,7 @@ export class Camera {
       c.offAll('hand')
       return
     }
+    if (c.moves?.on) return
     let sculpt = p.space === 6,
       angle = b ? Math.atan2(b.y - a.y, b.x - a.x) : a.angle + Math.PI / 2
     let gap = b ? dist(a, b) : a.spread * 0.42

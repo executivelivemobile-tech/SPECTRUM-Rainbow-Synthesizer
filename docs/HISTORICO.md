@@ -1,5 +1,16 @@
 # Registro de continuidade
 
+## 1.1.0 · Vibe Moves e resposta rápida
+
+Concluída a fase de refinamento, a interação nova passou a ser o padrão de projetos novos. A decisão central é separar o ritmo das posições. Clicar num bloco prepara o ataque. Quando ele chega, o motor lê os dedos disponíveis. A sustentação conserva a voz durante o deslocamento. A referência de pitch foi interpretada como primeira nota e oitava, com afinação ajustável ao parar. O modo Livre conserva a interpretação anterior de pinça e toque imediato.
+
+O estado musical usa o formato 1 com extensão vibe e migração na abertura de projetos e cenas anteriores. O modo Por dedo inclui grades, timbres e registros individuais. O gesto de uma volta pode ser reprocessado, invertido, isolado e impresso numa camada. O áudio recebeu o timbre Luz de Seda, correção de cancelamento em mono, envios após fader, WAV PCM24 e float32 e proteção de picos com caminho rápido. A saída MIDI ganhou curvas de pitch bend por gesto. O exemplo Travessia pode ser reproduzido a partir do código e exportado no próprio instrumento.
+
+A resposta rápida mede as etapas localmente. O ensaio com impulso isolou 6 ms de antecipação do compressor. O modo de uma mão reduziu o custo de reconhecimento no vídeo simulado. Há um limite prático de carga e passos vencidos podem ser ignorados. Os dados do painel não representam medição acústica. Confira [testes](TESTES.md) e [qualidade sonora](QUALIDADE-SONORA.md).
+
+O próximo ensaio deve medir tempo até o som com câmera física e comparar timbres com referências em uma DAW. Verificar também polegares, cruzamento, oscilação em fronteiras de cor, dez dedos em carga, navegadores móveis reais, recepção de RPN e o limite de canais. Preservar os ensaios da versão anterior e a distinção entre aprovação de um conceito e valores iniciais ajustáveis.
+
+
 ## Direção sonora · instrumentos do FL Studio e VSTis
 
 O refinamento incorporou a reutilização de trajetórias por dedo e uma meta de qualidade comparável aos instrumentos de referência. O [plano de escuta](QUALIDADE-SONORA.md) registra um teste com duas vozes, a medição de Horizonte e a ausência de pitch bend na transmissão e na exportação MIDI da versão 1.0.1. A comparação auditiva segue pendente. Apenas documentação.

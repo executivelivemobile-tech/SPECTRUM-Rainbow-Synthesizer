@@ -1,28 +1,25 @@
 # SPECTRUM · continuidade técnica
 
-**Versão 1.0.1** · instrumento web autocontido em português. Este repositório registra o código, as decisões, os testes e o estado técnico necessários para retomar o desenvolvimento. Não armazene dados pessoais, vídeo da câmera ou projetos privados aqui.
+**Versão 1.1.0** · instrumento web autocontido em português. Este repositório registra o código, as decisões, os testes e o estado técnico necessários para retomar o desenvolvimento. Não armazene dados pessoais, vídeo da câmera ou projetos privados aqui.
 
-O instrumento oferece controle por câmera local, mouse, toque e teclado, síntese Web Audio, seis ambientes e Sound Sculpting, assistência musical e estúdio. O padrão é som imediato com quantização só na gravação. VST3 e AU fazem parte do plano futuro.
+O instrumento oferece controle por câmera local, mouse, toque e teclado, síntese Web Audio, seis ambientes e Sound Sculpting, assistência musical e estúdio. Projetos novos começam no Vibe Moves, com a resposta rápida ligada. Projetos importados de 1.0.1 preservam o modo Livre. VST3 e AU permanecem no plano.
 
 ## Onde paramos
 
 | Item | Situação |
 |---|---|
-| Instrumento publicado | [Versão 1.0.1](https://executivelivemobile-tech.github.io/SPECTRUM-Rainbow-Synthesizer/app/), código de referência [829bd4f](https://github.com/executivelivemobile-tech/SPECTRUM-Rainbow-Synthesizer/commit/829bd4f451aab368094300985c864968dda2410b) |
-| Mudança solicitada | O músico escolhe o pitch e ativa blocos. Cada bloco ativo consulta os dedos no espectro para definir quais notas tocar e com que intensidade. |
-| Situação atual | Refinamento musical antes de qualquer programação. A aplicação atual ainda insere a tônica ao marcar os passos e usa pinças para acionar notas. |
-| Proposta | [Vibe Moves](docs/VIBE-MOVES.md), com primeiro ensaio de 2 segundos, fases e critérios de aceitação |
-| Decisão confirmada | Manter a programação em pausa durante o refinamento da ideia. A aprovação de 1.0.1 vale para a experiência anterior. |
-| Decisões em aberto | Como escolher o pitch, quais dedos participam e o que acontece com uma nota enquanto a mão se desloca entre dois blocos. |
-| Referências confirmadas | Movimento lateral da gaita e dedos deslizando pela corda do violino. Sopro e arco ficam fora da proposta. [Mesmo movimento com três ritmos](docs/VIBE-MOVES.md#gaita-e-violino-no-mesmo-gesto). |
-| Direção criativa | Um espectro compartilhado com vozes independentes por dedo e trajetórias reutilizáveis. Atribuições específicas de instrumentos e padrões continuam configuráveis na proposta. |
-| Qualidade sonora | Almejar o nível dos instrumentos do FL Studio e VSTis de referência. [Plano de escuta e limites atuais](docs/QUALIDADE-SONORA.md). Não há equivalência comprovada. |
-| Próxima ação | Refinar o som solista, a afinação ao parar entre cores e a duração do deslizamento. Preservar a independência das vozes no planejamento MIDI. Manter a programação em pausa. |
-| Prova física pendente | Câmera real, latência acústica e interoperabilidade com equipamentos MIDI |
+| Instrumento | [Abrir 1.1.0](https://executivelivemobile-tech.github.io/SPECTRUM-Rainbow-Synthesizer/app/) · referência anterior [829bd4f](https://github.com/executivelivemobile-tech/SPECTRUM-Rainbow-Synthesizer/commit/829bd4f451aab368094300985c864968dda2410b) |
+| Decisão criativa | O deslocamento lateral da gaita percorre notas. Nos blocos sustentados o dedo desliza pela corda como no violino. Sopro e arco ficam fora do conceito. |
+| Implementação | Blocos ativos leem os dedos no instante do ataque. Grade única ou dez grades individuais. Eixo horizontal escolhe a nota, vertical controla a intensidade. Toques curtos e deslizes contínuos. |
+| Escolhas ajustáveis do protótipo | Pitch como primeira nota mais oitava. C3, escala maior, padrão Fluxo, timbre Luz de Seda e atração de 80% no repouso. A escolha artística final continua aberta. |
+| Retomada musical | Trajetória e notas gravadas são distintas. Captura de uma volta, inversão, velocidade, isolamento e fixação. JSON mantém a tomada. Abra Travessia no menu da pasta para testar o conjunto. |
+| Áudio | 12 timbres, MIDI com bend por gesto, WAV 16, 24 e float 32. [Medições e protocolo de escuta](docs/QUALIDADE-SONORA.md). A comparação com FL Studio e VSTis continua em aberto. |
+| Atraso | Resposta rápida em Configurações → Latência. Pedido de 60 fps, último quadro disponível, até duas mãos, caminho de áudio com proteção de picos e medição local por etapa. |
+| Próxima ação | Medir a latência do gesto ao som em hardware real, com uma e duas mãos. Comparar escuta em volumes iguais e testar roteamento para DAW. [Evidências](docs/TESTES.md). |
 
 ## Mapa de leitura
 
-- [Plano musical](docs/VIBE-MOVES.md) para entender a mudança em discussão.
+- [Plano musical](docs/VIBE-MOVES.md) para entender a interação.
 - [Escolha do pitch](docs/PITCH.md) para retomar a conversa criativa e ouvir mentalmente as alternativas.
 - [Histórico](docs/HISTORICO.md) para saber por que foram tomadas as decisões.
 - [Engenharia](docs/ENGENHARIA.md) para encontrar módulos e limites da aplicação atual.
@@ -37,7 +34,7 @@ O instrumento oferece controle por câmera local, mouse, toque e teclado, sínte
 4. Rode os testes conforme [docs/TESTES.md](docs/TESTES.md). Leia a cobertura e os limites, sobretudo de hardware.
 5. Faça uma cópia versionada antes de mudar o projeto. Após cada mudança, atualize estado, decisões, testes, limitações e próximo passo. Entregue uma nova cópia portátil com esses registros.
 
-## Câmera em 1.0.1
+## Câmera em 1.1.0
 
 A imagem local aparece assim que o navegador libera o vídeo. O painel de erro diferencia bloqueio da janela incorporada, falta de dispositivos, negativa de permissão e falha de rastreamento. O modelo roda em worker e pode recorrer ao processo principal. Para empacotar em um arquivo único use `python3 portatil.py`. Valide com os testes de câmera antes de alterar os módulos.
 
@@ -49,6 +46,6 @@ Em seguida, comparar o desempenho do áudio e dos gráficos em dispositivos mode
 
 ## O que levar para outra IA
 
-Envie o endereço do repositório e o identificador do commit ou o ZIP atualizado e, se estiver compondo, o JSON baixado pelo botão de salvar. O ZIP inicial inclui a música de exemplo. A sessão privada atual reside no armazenamento do navegador até você exportá-la. O link temporário de prévia, sozinho, não transporta uma sessão nem garante conservação duradoura.
+Envie o endereço do repositório e o identificador do commit ou o ZIP atualizado e, se estiver compondo, o JSON baixado pelo botão de salvar. A versão inclui os exemplos Horizonte e Travessia. A sessão privada atual reside no armazenamento do navegador até você exportá-la. O link temporário de prévia, sozinho, não transporta uma sessão nem garante conservação duradoura.
 
 > Continue o SPECTRUM a partir do repositório ou da pasta anexada. Comece por CONTINUIDADE.md e confira o estado real do código, os documentos técnicos, as decisões e as evidências de teste. Preserve os trabalhos do usuário e a compatibilidade dos arquivos. Respeite as decisões ainda pendentes, priorize o próximo ponto aberto, valide cada alteração e atualize os registros de continuidade. Diferencie testes automáticos, observações em hardware e planos futuros. Responda em português.

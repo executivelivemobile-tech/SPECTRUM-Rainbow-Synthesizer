@@ -99,6 +99,19 @@ export const presets = [
     9,
   ],
   ['Pulse Kit', 'Bateria', 0.003, 0.15, 0.01, 0.1, 11000, 0.42, 0.1, 0, 0],
+  [
+    'Luz de Seda',
+    'Cordas contínuas',
+    0.022,
+    0.37,
+    0.79,
+    0.36,
+    4800,
+    0.44,
+    0.24,
+    0.1,
+    3,
+  ],
 ].map(([name, engine, a, d, s, r, cut, morph, verb, delay, detune], i) => ({
   name,
   engine,
@@ -111,7 +124,7 @@ export const presets = [
   verb,
   delay,
   detune,
-  unison: detune ? 2 : 1,
+  unison: engine === 'Cordas contínuas' ? 3 : detune ? 2 : 1,
   glide: i === 9 ? 0.12 : 0,
   res: 1.4,
   rate: 3,
@@ -173,8 +186,36 @@ export const emptyTrack = (i) => ({
   solo: false,
   mute: false,
 })
+export const rhythms = {
+  Fluxo: '1220101012221010',
+  Pulso: '1000100010001000',
+  Síncope: '1001001010010010',
+  Deslize: '1222222212222222',
+  Contínuo: '1222222222222222',
+  Todos: '1111111111111111',
+  Limpar: '0000000000000000',
+}
+export const newVibe = (mode = 'shared') => ({
+  mode,
+  lane: 1,
+  fast: mode !== 'free',
+  magnet: 0.8,
+  solo: -1,
+  speed: 1,
+  reverse: false,
+  take: [],
+  lanes: Array.from({ length: 11 }, () => ({
+    cells: [...rhythms.Fluxo].map(Number),
+    preset: -1,
+    shift: 0,
+    on: true,
+  })),
+})
 export const initial = () => ({
   ...structuredClone(defaults),
+  preset: 11,
+  patch: { ...presets[11] },
+  vibe: newVibe(),
   tracks: Array.from({ length: 4 }, (_, i) => emptyTrack(i)),
   track: 0,
 })

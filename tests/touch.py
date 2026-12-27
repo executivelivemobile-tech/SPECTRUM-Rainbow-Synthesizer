@@ -11,6 +11,7 @@ with sync_playwright() as pw:
  print(pg.inner_text('#camTitle'))
  pg.click('#camDismiss')
  assert pg.inner_text('#camera')=='Ativar câmera'
+ pg.click('[data-m=free]')
  pg.click('#record')
  pg.touchscreen.tap(126,475)
  pg.click('#record')

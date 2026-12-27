@@ -1370,3 +1370,286 @@ main {
 #camDismiss[hidden] {
   display: none;
 }
+
+/* Vibe Moves */
+@media (min-width: 741px) {
+  main {
+    grid-template-rows: 86px minmax(316px, 1fr) auto 28px;
+  }
+  .transport {
+    min-height: 76px;
+  }
+}
+@media (min-width: 741px) and (max-height: 800px) {
+  main {
+    grid-template-rows: 78px minmax(280px, 1fr) auto 26px;
+  }
+  .transport {
+    min-height: 69px;
+  }
+}
+#movebar,
+.modes,
+.moveactions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+#movebar {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  padding: 12px clamp(14px, 2vw, 34px) 0;
+}
+.modes {
+  padding: 3px;
+  background: #0a0b10;
+  border: 1px solid #272832;
+  border-radius: 11px;
+}
+[data-m],
+select[data-move] {
+  font: 600 13px Manrope;
+  gap: 7px;
+  color: #bcbccf;
+  min-height: 32px;
+  padding: 0 13px;
+}
+[data-m].chosen {
+  background: #312947;
+  color: #d0beff;
+  box-shadow: inset 0 0 0 1px #52406e;
+}
+[data-m='demo'] {
+  color: #b9a2ff;
+}
+.moveactions button,
+.moveactions select {
+  border: 1px solid #343442;
+  border-radius: 9px;
+}
+.moveactions {
+  flex-wrap: wrap;
+}
+.moveactions select {
+  background: #191a21;
+}
+.freehint {
+  font-size: 12px;
+  color: var(--quiet);
+}
+.pattern {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.pattern select {
+  font: 600 16px Space;
+  color: #f2eefa;
+  border: none;
+  background: transparent;
+  min-height: 22px;
+  padding: 0;
+  cursor: pointer;
+  max-width: 100px;
+}
+.pattern option {
+  background: #191820;
+}
+#steps.vgrid {
+  touch-action: none;
+  user-select: none;
+  grid-template-columns: repeat(16, minmax(0, 1fr));
+}
+#steps.vgrid button {
+  font: 600 11px Space;
+  color: #9998ae;
+  height: 35px;
+  min-width: 0;
+}
+#steps.vgrid .attack,
+#steps.vgrid .tie {
+  background: #b098ff;
+  color: #251447;
+  border-color: #c6afff;
+}
+#steps.vgrid .tie {
+  background: #7964bc;
+  border-color: #7964bc;
+  color: #f7f2ff;
+}
+#steps.vgrid .tie:before {
+  content: '';
+  position: absolute;
+  left: -8px;
+  width: 10px;
+  height: 6px;
+  background: #7964bc;
+}
+#steps.vgrid .beat {
+  box-shadow: 0 0 13px #ae9bff58;
+  border-color: #fff;
+  outline: 1px solid white;
+  background: #474456;
+  color: white;
+}
+#steps.vgrid :is(.attack, .tie).beat,
+#steps.vgrid .extending {
+  background: white;
+  color: #1c142c;
+}
+#steps.vgrid .beat:after {
+  content: '';
+  position: absolute;
+  bottom: -8px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: white;
+}
+#markers {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  container-type: inline-size;
+}
+#markers > div {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  transform: translate(-50%, -50%);
+  border: 2px solid #fff;
+  background: var(--hue);
+  box-shadow:
+    0 0 0 5px #10111d73,
+    0 0 24px 3px var(--hue);
+  border-radius: 50%;
+}
+#markers .hit {
+  background: #fff;
+  outline: 4px solid var(--hue);
+}
+#markers span {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 25px;
+  white-space: nowrap;
+  color: white;
+  border: 1px solid var(--hue);
+  background: #090a10ed;
+  font: 600 13px Space;
+  padding: 4px 9px;
+  border-radius: 9px;
+}
+#markers .below span {
+  top: 25px;
+  bottom: auto;
+}
+#tip {
+  position: absolute;
+  pointer-events: none;
+  left: 50%;
+  transform: translateX(-50%);
+  text-align: center;
+  top: 30px;
+  color: #c9c6d9;
+  font-size: 13px;
+  width: max-content;
+  max-width: 45%;
+  transition: opacity 0.2s;
+}
+#tip.hide {
+  opacity: 0;
+}
+.fbuttons {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+.fbuttons button {
+  font-size: 11px;
+  padding: 0;
+  border: 1px solid #353440;
+}
+.movesheet .moveactions {
+  margin: 6px 0;
+}
+@media (max-width: 1050px) {
+  #tip {
+    top: 72px;
+    max-width: 90%;
+    font-size: 12px;
+  }
+}
+@media (max-width: 900px) {
+  [data-m],
+  select[data-move] {
+    font-size: 12px;
+    padding: 0 8px;
+  }
+  #steps.vgrid button {
+    font-size: 10px;
+  }
+  .pattern select {
+    font-size: 13px;
+    width: 79px;
+  }
+  #steps.vgrid .tie:before {
+    left: -5px;
+    width: 7px;
+  }
+}
+@media (max-width: 740px) {
+  #movebar {
+    padding: 10px 10px 0;
+    gap: 9px;
+  }
+  .modes,
+  .moveactions {
+    width: 100%;
+    justify-content: center;
+    gap: 4px;
+  }
+  .modes button,
+  .moveactions button {
+    flex: 1;
+    padding: 0 4px;
+  }
+  #movebar select {
+    width: 100%;
+  }
+  #tip {
+    top: 59px;
+    font-size: 11px;
+    max-width: 81%;
+  }
+  #steps.vgrid button {
+    font-size: 9px;
+    height: 34px;
+  }
+  .fbuttons {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .freehint {
+    display: none;
+  }
+  .transport {
+    padding: 10px 10px 15px;
+  }
+  #markers span {
+    font-size: 10px;
+    padding: 3px 4px;
+  }
+  .movesheet select[data-move] {
+    width: 100%;
+  }
+}
+@media (max-width: 374px) {
+  [data-m] {
+    font-size: 11px;
+  }
+  .pattern select {
+    width: 65px;
+    font-size: 12px;
+  }
+}

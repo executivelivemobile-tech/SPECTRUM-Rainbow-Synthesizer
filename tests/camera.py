@@ -18,6 +18,18 @@ with sync_playwright() as p:
  assert '2 mão' in page.inner_text('#status'),errors
  assert page.locator('#camMonitor video').is_visible()
  assert page.evaluate("document.querySelector('#camMonitor video').videoWidth>0")
+ if page.locator('[data-m=shared].chosen').count():
+  page.wait_for_selector('#markers > div')
+  print('Pontas',page.locator('#markers > div').count())
+  page.click('#record')
+  page.wait_for_timeout(1700)
+  page.click('#record')
+  page.click('#play')
+  page.wait_for_timeout(500)
+  notes=page.evaluate("JSON.parse(localStorage.getItem('spectrum.v1')).project.tracks[0].events")
+  fingers=sorted(set(e['finger'] for e in notes))
+  print('Dedos gravados',fingers)
+  assert len(fingers)>=2
  page.evaluate("window.testTrack=document.querySelector('#camMonitor video').srcObject.getVideoTracks()[0]")
  page.click('#camera')
  assert page.evaluate("window.testTrack.readyState==='ended'")
