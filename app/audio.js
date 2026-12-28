@@ -1,5 +1,6 @@
 import { clamp, hz, beatLen, loopEvents, presets } from './music.js'
 const tau = Math.PI * 2
+const impulses = new WeakMap()
 function noise(i) {
   const x = Math.sin(i * 72.1414) * 43758.5453
   return x - Math.floor(x) - 0.5
@@ -29,15 +30,20 @@ export class Rack {
         : Math.sign(x) * (0.7 + 0.27 * Math.tanh((a - 0.7) / 0.27))
     })
     this.fast = false
-    this.meter.connect(c.destination)
+    this.output = this.gain(1, c.destination)
+    this.meter.connect(this.output)
     master.connect(limit).connect(this.meter)
     this.guard.connect(this.meter)
     this.buses = Array.from({ length: 5 }, () => this.gain(1, master))
-    const ir = c.createBuffer(2, Math.floor(c.sampleRate * 2), c.sampleRate)
-    for (let ch = 0; ch < 2; ch++) {
-      const data = ir.getChannelData(ch)
-      for (let i = 0; i < data.length; i++)
-        data[i] = noise(3 * i + ch) * (1 - i / data.length) ** 3
+    let ir = impulses.get(c)
+    if (!ir) {
+      ir = c.createBuffer(2, Math.floor(c.sampleRate * 2), c.sampleRate)
+      for (let ch = 0; ch < 2; ch++) {
+        const data = ir.getChannelData(ch)
+        for (let i = 0; i < data.length; i++)
+          data[i] = noise(3 * i + ch) * (1 - i / data.length) ** 3
+      }
+      impulses.set(c, ir)
     }
     this.room = c.createConvolver()
     this.room.buffer = ir
@@ -385,12 +391,23 @@ export class Rack {
     return voice
   }
   event(e, t, beat) {
-    let v = this.play(e, t, e.track)
+    let v = this.play(e, t, e.track, e.from)
     for (const pt of e.auto) v.mod(pt, t + beat * pt.dt)
     v.release(t + beat * e.dur)
     return v
   }
   stop() {
+    // Retire this entire graph, including scheduled clicks and the feedback loop.
+    // The next playback has a fresh signal path even on an immediate restart.
+    const at = this.c.currentTime
+    this.output.gain.setValueAtTime(1, at)
+    this.output.gain.linearRampToValueAtTime(0, at + 0.006)
+    setTimeout(() => {
+      this.output.disconnect()
+      this.echo.disconnect()
+      this.room.disconnect()
+      this.master.disconnect()
+    }, 40)
     for (const v of this.voices) v.kill()
     this.voices.clear()
   }

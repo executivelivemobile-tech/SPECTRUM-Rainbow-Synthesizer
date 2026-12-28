@@ -134,8 +134,12 @@ export class Moves {
     this.p = clock.p
     this.inputs = new Map()
     this.active = new Map()
+    this.previous = new Map()
     this.source = 'live'
     this.reset()
+  }
+  get demoBeats() {
+    return example.length / (32 * this.p.vibe.speed)
   }
   get on() {
     return this.p.vibe.mode !== 'free'
@@ -147,6 +151,7 @@ export class Moves {
     this.view = []
     this.inputs.clear()
     this.active.clear()
+    this.previous.clear()
   }
   // Retain boundary samples for timer callbacks that arrive after a block.
   contact(id, x, y, f) {
@@ -217,9 +222,15 @@ export class Moves {
     return [...pts.values()]
   }
   begin() {
+    this.previous.clear()
     this.next = 0
     this.step = -1
     for (const a of this.inputs.values()) a.history = [[-Infinity, a.current]]
+  }
+  // The compatibility detector shares the main thread with the sequencer.
+  // Give a nearby boundary priority before beginning a blocking video inference.
+  nextBlockMs() {
+    return (phase(this.p, this.next) - this.c.beat) * beatLen(this.p) * 1000
   }
   startCapture() {
     const c = this.c
@@ -261,7 +272,9 @@ export class Moves {
       const { patch, level } = preview(p, f, x, y),
         i = cell(x),
         dr = patch.engine === 'Bateria'
-      const notes = harmony({ ...p, patch }, i, b).map((a) =>
+      const previous = this.previous.get(f)
+      const chord = harmony({ ...p, patch }, i, b, previous?.chord)
+      const notes = chord.map((a) =>
         dr ? a : clamp(a + l.shift * 12, 12, 120),
       )
       const end = phase(p, k + n),
@@ -278,12 +291,18 @@ export class Moves {
         dur: until - b,
         finger: f,
       }
+      if (dr) this.previous.delete(f)
+      else {
+        if (previous && (patch.glide || presets[patch.blend]?.glide))
+          e.from = previous.root
+        this.previous.set(f, { chord, root: notes[0] })
+      }
       if (!measured) {
         c.wait = Math.max(0, c.now - (c.origin + b * beat)) * 1000
         c.timing?.add('attack', c.wait)
         measured = true
       }
-      const voice = c.r.play(e, t),
+      const voice = c.r.play(e, t, 4, e.from),
         flash = { e, t, end: t + (until - b) * beat }
       c.flashes.push(flash)
       const h = {
@@ -311,6 +330,7 @@ export class Moves {
       b = c.beat,
       beat = beatLen(p)
     if (!this.on || !c.running || b < 0) return
+    if (this.source === 'demo' && b >= this.demoBeats && c.stop) return c.stop()
     if (this.capture) {
       const len = p.bars * 128
       while (this.capture.length < len && this.capture.length / 32 <= b) {

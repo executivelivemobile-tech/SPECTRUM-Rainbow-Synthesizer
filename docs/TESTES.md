@@ -1,11 +1,23 @@
 # Verificação do SPECTRUM
 
-## 1.1.0 · Vibe Moves
+## 1.1.1 · áudio, interface e câmera
+
+Veja a [auditoria funcional](AUDITORIA.md) para o resultado e os limites de cada ensaio. Rode os comandos abaixo na raiz do repositório com a aplicação em http://127.0.0.1:3000/ e o Chromium instalado. As dependências e a receita para gerar hands.y4m estão na seção histórica deste arquivo.
+
+- **stop.py** monitora a saída final Web Audio, com amostras durante e após as prévias. Confere o próximo Play, sessão antiga, perda de foco, contagem de eventos, volume, metrônomo e cancelamento de uma requisição atrasada.
+- **audit.py** compara PCM de 12 timbres e o efeito de 18 controles em um timbre. Exercita seleção, cenas, edição, a gravação do projeto no navegador e a interface Web MIDI simulada.
+- **gestures.py** verifica a correspondência entre o centro de cada tecla visual e sua função, simula os 21 marcos de cada mão e testa calibração, congelamento, evolução e limpeza. O ensaio do detector por vídeo é independente.
+- **camera.py** com FALLBACK=1 desativa a rota principal. Em equipamentos lentos, registre os passos atrasados e repita com uma mão. A alternativa síncrona ainda pode perder ataques.
+
+### Suíte modular
 
 Use o servidor do README e os pré-requisitos abaixo. A medição espectral opcional requer NumPy. A câmera pode ser simulada com a imagem de referência descrita na seção histórica.
 
 ```sh
 npm test
+python3 tests/stop.py
+python3 tests/audit.py
+python3 tests/gestures.py
 python3 tests/vibe.py
 python3 tests/test.py
 python3 tests/touch.py
@@ -21,9 +33,9 @@ python3 tests/latency.py hands.y4m
 - O teste integrado verifica toque, arraste, ausência de ataque sem dedos, duas vozes simultâneas, gravação, captura de 256 instantes em dois compassos, recuperação, rejeição de JSON malformado, impressão em camada e exportação WAV e MIDI. Larguras de 320 a 1.280 px. O teste de regressão cobre os 12 timbres, o demo legado, o modo Livre e até 1.440 px.
 - Com o vídeo Y4M, o detector real em Chromium reconheceu duas mãos e gravou oito identidades de dedos. Também foi testada a alternativa de processamento sem worker. O vídeo é pré-gravado, sem movimento natural. A detecção dos polegares ficou fora da evidência desse quadro.
 - O ensaio de afinação soma os canais no PCM float e compara o início e o final de duas vozes com FFT, com e sem efeitos. Resultados em [qualidade sonora](QUALIDADE-SONORA.md).
-- Para repetir no portátil, gere o HTML, sirva-o sozinho como index.html em outra porta e ajuste URL nos testes vibe.py e camera.py. Os testes pitch.py, latency.py e test.py importam módulos por endereço e precisam da versão modular.
+- Para repetir no portátil, gere o HTML, sirva-o sozinho como index.html em outra porta e ajuste URL nos testes vibe.py, stop.py e camera.py. Os testes audit.py, gestures.py, pitch.py, latency.py e test.py importam módulos por endereço e precisam da versão modular.
 
-### Atraso no navegador
+### Atraso no navegador · referência histórica 1.1.0
 
 Chromium headless em Linux com limite de duas CPUs e câmera simulada de 25 fps. O teste de impulso offline a 48 kHz encontrou o primeiro sinal após 288 amostras no compressor e imediatamente no perfil rápido. A diferença de 6 ms vale para a etapa do master. O dispositivo de saída e o ataque do timbre acrescentam seus próprios tempos.
 

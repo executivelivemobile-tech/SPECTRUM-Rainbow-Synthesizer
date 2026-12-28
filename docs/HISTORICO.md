@@ -1,5 +1,15 @@
 # Registro de continuidade
 
+## 1.1.1 · controle das prévias e auditoria
+
+A reprodução de exemplo podia persistir na sessão e no transporte. A nova prévia usa uma passagem separada. Para trazer as camadas, escolha Editar na pasta. A parada descarta o grafo de efeitos e restaura o controle ao vivo. A preferência Silenciar fundo conserva a sessão e pode ser revertida. A migração tenta reconhecer os exemplos antigos sem remover eventos.
+
+Os testes encontraram mais três problemas musicais. As inversões do Vibe Moves precisavam do acorde anterior por dedo. O Glide dependia de uma referência que se perdia na gravação. Uma exclusão de evento podia ficar sem persistência enquanto o painel estava aberto. A correção inclui esses fluxos e a desconexão MIDI. Camadas com volume zero ficam fora do envio de notas MIDI.
+
+Um ensaio de compatibilidade detectou oito dedos e gravou zero eventos. Na rota síncrona, a câmera consulta o relógio e prioriza o próximo bloco quando necessário. As três repetições com vídeo gravaram oito dedos. Passos vencidos ainda ocorreram nessa alternativa. A calibração agora solta os contatos da câmera. A contagem correta no seletor é de nove escalas.
+
+Os ensaios automatizados e a versão portátil passaram nos cenários da [auditoria](AUDITORIA.md). O próximo passo é medir atraso acústico e perdas em movimento real com uma e duas mãos, além de validar a saída com dispositivos MIDI e DAW. O material audiovisual de ensino e as cópias privadas são entregues separadamente.
+
 ## 1.1.0 · Vibe Moves e resposta rápida
 
 Concluída a fase de refinamento, a interação nova passou a ser o padrão de projetos novos. A decisão central é separar o ritmo das posições. Clicar num bloco prepara o ataque. Quando ele chega, o motor lê os dedos disponíveis. A sustentação conserva a voz durante o deslocamento. A referência de pitch foi interpretada como primeira nota e oitava, com afinação ajustável ao parar. O modo Livre conserva a interpretação anterior de pinça e toque imediato.

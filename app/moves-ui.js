@@ -78,9 +78,13 @@ export function moveUI(c, refresh, notify, open, modal) {
           ) +
           button(
             live ? 'demo' : 'live',
-            live ? 'Ouvir exemplo' : 'Voltar ao vivo',
+            live
+              ? 'Ouvir exemplo'
+              : demo
+                ? 'Parar exemplo'
+                : 'Parar trajetória',
             !live,
-            live ? 'circle-play' : 'hand',
+            live ? 'circle-play' : 'square',
           ) +
           '</div>'
         : '<span class="freehint">Som direto · pinça, toque ou teclado</span>')
@@ -93,7 +97,27 @@ export function moveUI(c, refresh, notify, open, modal) {
             ? 'Deslize pelas cores · suba para tocar mais forte'
             : 'Dê play e deslize nas cores · arraste os blocos para sustentar'
       : ''
-    $('tip').hidden = !m.on
+    const count = p.tracks.filter((t) => t.events.length).length
+    const area = $('playback')
+    area.innerHTML = !live
+      ? '<span id="sourceName">' +
+        (demo ? 'Exemplo' : 'Trajetória') +
+        '</span><button data-a="play">' +
+        icon('square', 14) +
+        'Parar</button>'
+      : count
+        ? '<span>' +
+          count +
+          (count === 1 ? ' camada' : ' camadas') +
+          '</span><button data-a="backing" aria-pressed="' +
+          c.layersOn +
+          '">' +
+          icon(c.layersOn ? 'volume-2' : 'volume-x', 15) +
+          (c.layersOn ? 'Silenciar fundo' : 'Ouvir fundo') +
+          '</button>'
+        : ''
+    area.hidden = !area.innerHTML
+    $('tip').hidden = !m.on || !area.hidden
   }
   function pattern() {
     const current =
@@ -173,6 +197,15 @@ export function moveUI(c, refresh, notify, open, modal) {
         markers.delete(f)
       }
     if (m.on) {
+      const label = $('sourceName')
+      if (label && m.source === 'demo') {
+        const left = Math.max(
+          0,
+          Math.ceil(((m.demoBeats - c.beat) * 60) / p.bpm),
+        )
+        const text = 'Exemplo · ' + left + ' s'
+        if (label.textContent !== text) label.textContent = text
+      }
       const tip = $('tip')
       tip.classList.toggle('hide', keep.size > 0 && !m.capture)
       if (m.capture)
@@ -208,7 +241,7 @@ export function moveUI(c, refresh, notify, open, modal) {
       (a.take.length
         ? button('take', 'Ouvir minha trajetória', m.source === 'take', 'play')
         : '') +
-      (m.source !== 'live' ? button('live', 'Ao vivo', false, 'hand') : '') +
+      (m.source !== 'live' ? button('live', 'Parar', false, 'square') : '') +
       (m.source !== 'live'
         ? button('print', 'Fixar na camada ' + (p.track + 1), false, 'layers')
         : '') +
@@ -276,7 +309,10 @@ export function moveUI(c, refresh, notify, open, modal) {
   }
   function activate(name) {
     if (['free', 'shared', 'fingers'].includes(name)) {
-      if (v().mode === name) return
+      if (v().mode === name) {
+        if (m.source !== 'live') c.stop()
+        return
+      }
       mode(name)
     } else if (name === 'options') return open('moves')
     else if (name.startsWith('toggle')) {
@@ -299,6 +335,7 @@ export function moveUI(c, refresh, notify, open, modal) {
       c.stop()
       c.checkpoint()
       track.events.push(...events)
+      c.layersOn = true
       m.source = 'live'
       modal.close()
       notify(
@@ -306,11 +343,10 @@ export function moveUI(c, refresh, notify, open, modal) {
       )
       c.start()
     } else {
-      const was = c.running
       c.stop()
       m.source = name
       modal.close()
-      if (name !== 'live' || was) c.start()
+      if (name !== 'live') c.start()
     }
     refresh()
   }

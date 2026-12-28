@@ -19,7 +19,8 @@ with sync_playwright() as pw:
  pg.wait_for_function("JSON.parse(localStorage.getItem('spectrum.v1'))?.project.tracks[0].events.length>0")
  pg.click('[data-a=projects]')
  pg.click('[data-a=demo]')
- pg.wait_for_function("document.querySelector('#bpm').value==='102'")
+ pg.wait_for_selector('#songProgress')
+ assert pg.input_value('#bpm')=='120'
  pg.wait_for_timeout(600)
  pg.keyboard.press("Escape")
  assert not errors,errors

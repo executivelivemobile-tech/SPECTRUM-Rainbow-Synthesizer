@@ -131,14 +131,16 @@ export class Surface {
     if (c.r) {
       c.r.meter.getByteFrequencyData(this.data)
       for (let i = 0; i < 100; i++) power += this.data[i] / 19000
-    }
+    } else this.data.fill(0)
+    const music = c.song?.project || p
     let active = Array(10).fill(0)
     for (let { e, t: at, end, track } of c.flashes) {
-      if (at > c.now || (track != null && !audible(p, p.tracks[track])))
+      if (at > c.now || (track != null && !audible(music, music.tracks[track])))
         continue
       let k = exp(-max(0, c.now - end) * 6)
       if (k < 0.003) continue
-      const pt = e.auto.findLast((a) => (a.dt * 60) / p.bpm <= c.now - at) || e
+      const pt =
+        e.auto.findLast((a) => (a.dt * 60) / music.bpm <= c.now - at) || e
       for (let n of e.notes) {
         n += pt.b / 100
         let j =

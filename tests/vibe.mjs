@@ -146,6 +146,7 @@ for (const list of [messages, live()]) {
   assert.equal(on.length, 2)
   const [x, y] = on.map((a) => a[0] & 15)
   assert(x !== y && x !== 9 && y !== 9)
+  assert(list.some(([cmd, pressure]) => cmd === 208 + y && pressure > 0))
   assert(!list.some(([cmd, l, h]) => cmd === 224 + x && (l !== 0 || h !== 64)))
   assert(list.some(([cmd, l, h]) => cmd === 224 + y && h > 64))
   assert(list.some(([cmd, k, v]) => cmd === 176 + y && k === 6 && v === 48))
@@ -165,3 +166,26 @@ function live() {
 console.log(
   'OK · MIDI em arquivo e porta simulada, bend, faixa e retorno ao centro',
 )
+
+{
+  const project = initial()
+  project.bars = 1
+  project.patch.glide = 0.16
+  project.harmony = 'Tríade'
+  project.vibe.take = Array.from({ length: 128 }, (_, i) => [
+    [1, i < 32 ? 0.05 : 0.45, 0.4],
+    [6, i < 32 ? 0.45 : 0.05, 0.4],
+  ])
+  lane(project).cells = [...rhythms.Pulso].map(Number)
+  const fixed = freeze(project, 'take')
+  assert.deepEqual(
+    fixed.slice(0, 4).map((e) => e.from),
+    [undefined, undefined, 48, 55],
+  )
+  project.lead = true
+  const led = freeze(project, 'take')
+  assert.deepEqual(led[2].notes, [47, 50, 55])
+  assert.deepEqual(led[3].notes, [55, 60, 64])
+  assert.notDeepEqual(led[2].notes, fixed[2].notes)
+  console.log('OK · inversões e glide independentes para dois dedos')
+}

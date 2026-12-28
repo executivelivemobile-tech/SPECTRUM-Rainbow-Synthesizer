@@ -308,8 +308,27 @@ export class Camera {
           this.fail('model', token)
         }
       }
-      const frame = async (now, info, raw) => {
+      const frame = async (now, info, raw, deferred = false) => {
         if (!current()) return
+        const c = this.clock
+        if (this.detector && c.running && !c.song && c.moves.on) {
+          c.moves.tick()
+          c.tick()
+          const wait = c.moves.nextBlockMs()
+          if (
+            !deferred &&
+            wait > 0 &&
+            wait < Math.min(115, (this.ms || 80) + 12)
+          ) {
+            // Read the live element after the boundary. Do not queue old frames.
+            this.frameTimer = setTimeout(
+              () => frame(performance.now(), null, null, true),
+              Math.ceil(wait) + 2,
+            )
+            return
+          }
+        }
+        if (this.detector) now = performance.now()
         clearTimeout(this.timeout)
         this.timeout = setTimeout(() => this.fail('video', token), 11000)
         this.capture = info?.captureTime != null ? now - info.captureTime : null
@@ -404,6 +423,8 @@ export class Camera {
   }
   calibrate() {
     if (!this.on) return this.notify('Ative a câmera primeiro.')
+    this.clock.moves?.clear('hand')
+    this.clock.offAll('hand')
     this.samples = []
     this.notify('Mantenha a pinça fechada e parada por 1 segundo.')
   }
@@ -489,6 +510,7 @@ export class Camera {
         this.slots.delete(key)
       }
     s.hands = slots
+    if (c.song) return
     if (c.moves?.on && !this.samples) c.moves.hands(slots)
     if (!slots.length) {
       if (!this.slots.size) this.reset()

@@ -47,3 +47,9 @@ assert.equal(loopEvents(project).length, 0)
 assert.equal(midi(project).type, 'audio/midi')
 assert.equal(presets.length, 12)
 console.log('OK · grade, acordes, condução de vozes, mixer e MIDI')
+
+const quiet = midi(project)
+project.tracks[0].mute = false
+project.tracks[0].vol = 0
+assert.deepEqual(await midi(project).arrayBuffer(), await quiet.arrayBuffer())
+console.log('OK · fader em zero não envia notas no MIDI')

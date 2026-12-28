@@ -101,8 +101,12 @@ with sync_playwright() as pw,tempfile.TemporaryDirectory() as td:
  assert not errors,errors
  click('projects')
  click('demo')
+ page.wait_for_selector('#songProgress')
+ click('stopSong')
+ assert project()==json.loads(saved.read_text())['project']
+ click('editSong-demo')
  page.wait_for_function("document.getElementById('bpm').value==='102'")
- click('play')
+ assert page.get_attribute('#play','aria-label')=='Reproduzir'
  click('loops')
  click('undo')
  click('close')

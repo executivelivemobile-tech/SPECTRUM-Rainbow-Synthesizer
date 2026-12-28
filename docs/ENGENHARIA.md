@@ -1,4 +1,4 @@
-# Engenharia e escopo · 1.1.0
+# Engenharia e escopo · 1.1.1
 
 ## Fluxo
 
@@ -19,6 +19,12 @@ A superfície e o teclado chamam o mesmo interpretador musical usado pelos gesto
 | surface.js, draw-worker.js | Geometria das regiões, brilhos, esfera, partículas, espectro e desenho com OffscreenCanvas |
 | vendor | Dependências locais com respectivas licenças e modelo de detecção |
 
+## Parada e exemplos
+
+Clock mantém a sessão musical separada de song, o arranjo temporário da pasta. No Vibe Moves a fonte demo percorre 256 posições a 32 posições por tempo na velocidade padrão. Os exemplos são de uma passagem. A prévia de gesto deixa as camadas e o metrônomo de fora. Os dois tipos de prévia suprimem notas na saída MIDI. Os botões Editar e Fixar são as transferências explícitas para o projeto. Uma requisição pendente de Horizonte perde a validade ao fechar a janela ou iniciar outra ação.
+
+Parar libera entradas, zera o estado de execução e descarrega o rack com uma rampa de 6 ms. O AudioContext e a resposta de impulso são reaproveitados. O próximo Play cria outra cadeia de efeitos. A preferência layersOn vale para a reprodução local e fica fora do JSON exportado. A migração busca as contagens e os primeiros eventos dos dois arranjos originais no armazenamento antigo. Pode deixar de reconhecer versões editadas. Nenhuma nota é removida pela migração.
+
 ## Vibe Moves e latência
 
 O modo inicial usa uma grade de 16 semicolcheias por compasso, independente da quantização livre. Um temporizador de 4 ms consulta o relógio de áudio. Cada ataque usa a última posição disponível até a fronteira. Os contatos mantêm até 24 amostras recentes. Atrasos acima de 45 ms descartam o passo vencido para evitar rajadas. Trata-se de agendamento no processo principal, sujeito a interrupções. A agenda antecipada de 85 ms continua para eventos conhecidos.
@@ -27,7 +33,7 @@ Cada ataque cria uma voz com nível inicial pela coordenada vertical e uma nota 
 
 A captura registra 32 instantes por semínima por uma volta. Cada instante traz zero a dez triplas de dedo, posição horizontal e vertical. Uma linha vazia preserva a ausência. A duração do gesto independe de mudanças posteriores no tamanho do loop. É possível percorrê-lo em sentido inverso ou a meia velocidade ou ao dobro. A função freeze executa o motor com tempo simulado para imprimir uma volta no projeto ou na exportação. A reprodução ao vivo e a renderização podem amostrar as curvas em instantes ligeiramente distintos.
 
-A resposta rápida usa AudioContext interativo, solicita 60 fps e tenta MediaStreamTrackProcessor com fila de um quadro e inferência em worker. Se indisponível, recorre ao quadro do elemento de vídeo. O reconhecimento tem alternativa no processo principal. Resultados com mais de 330 ms de processamento são descartados. A suavização dos gestos responde à velocidade de cada ponto. O desenho do espectro é simplificado enquanto a câmera está ativa. O áudio usa suavização de 5 ms em lugar de 18 ms e proteção de picos por curva suave sem a antecipação do compressor. A curva é linear até amplitude de 0,7. O modo de uma mão é opcional e local à sessão. A medição do tempo de captura depende dos metadados do navegador, que frequentemente estão ausentes.
+A resposta rápida usa AudioContext interativo, solicita 60 fps e tenta MediaStreamTrackProcessor com fila de um quadro e inferência em worker. Se indisponível, recorre ao quadro do elemento de vídeo. Na alternativa com reconhecimento no processo principal, o relógio é consultado antes de iniciar a inferência. Se a próxima fronteira estiver perto, o reconhecimento é adiado uma vez, por até cerca de 115 ms, para priorizar o ataque. Essa alternativa ainda pode perder passos com carga elevada. Resultados com mais de 330 ms de processamento são descartados. A suavização dos gestos responde à velocidade de cada ponto. O desenho do espectro é simplificado enquanto a câmera está ativa. O áudio usa suavização de 5 ms em lugar de 18 ms e proteção de picos por curva suave sem a antecipação do compressor. A curva é linear até amplitude de 0,7. O modo de uma mão é opcional e local à sessão. A medição do tempo de captura depende dos metadados do navegador, que frequentemente estão ausentes.
 
 ## Fases implementadas e fronteiras
 
@@ -35,7 +41,7 @@ A resposta rápida usa AudioContext interativo, solicita 60 fps e tenta MediaStr
 
 A mão dominante define a referência da rotação da esfera. As duas mãos tocam independentemente. No modo normal a segunda altera o timbre pela altura. A esfera combina distância, ângulo, filtro e movimento fino. Apertar as pinças por cerca de 850 ms com pouca velocidade congela as vozes. Soltar dentro do quadro executa uma evolução curta. A câmera convencional não recupera articulações ocultas com certeza. O esquema de pinça descrito acima é do modo Livre. Vibe Moves trata até dez dedos de forma independente.
 
-**02 · Intelligence.** Dez escalas, tom, oitava, tônica, terças, tríades, sétimas, nonas, oitavas, três progressões e inversões por menor deslocamento. Grade em 4/4, 40–240 BPM, divisões binárias e tercinas de colcheia e semicolcheia. Swing e groove deslocam a grade. Humanização afeta repetições e reprodução ao vivo. O arpejador percorre acordes ou um desenho de tônica, quinta e oitava. O modo Experimental permite altura contínua. A assistência é determinística e editável.
+**02 · Intelligence.** Nove escalas, tom, oitava, tônica, terças, tríades, sétimas, nonas, oitavas, três progressões e inversões por menor deslocamento. Grade em 4/4, 40–240 BPM, divisões binárias e tercinas de colcheia e semicolcheia. Swing e groove deslocam a grade. Humanização afeta repetições e reprodução ao vivo. O arpejador percorre acordes ou um desenho de tônica, quinta e oitava. O modo Experimental permite altura contínua. A assistência é determinística e editável.
 
 O agendador consulta AudioContext.currentTime a cada 18 ms e antecipa 85 ms. Não depende de requestAnimationFrame. A correção só na gravação arredonda o início, preservando a duração tocada até o limite do ciclo. A escolha estrita espera a próxima célula. O relógio interno continua disponível para notas mesmo sem transporte. A alteração de BPM reinicia o transporte e conclui a tomada ativa.
 
@@ -51,7 +57,7 @@ Web MIDI aceita portas existentes, CC Learn de timbre e saída de notas. A expre
 
 ## Contrato de dados
 
-O arquivo versionado contém `version: 1`, `project`, `scenes` e, se aprendido, `mapping`. O objeto do projeto segue `initial()` de music.js. Uma camada contém nome, ganho, solo, mudo e eventos. Cada evento guarda `notes` em números MIDI, `start` e `dur` em tempos, cópia de `patch`, `x` de intensidade, `m` de mistura, `b` em cents, `filter` relativo e `auto` com deslocamentos `dt`. O campo vibe contém modo, grades, seleção, perfil de resposta, magnetismo, velocidade, direção e tomada. Eventos novos podem ter finger. Um projeto ou cena da versão 1 sem vibe recebe configuração Livre na importação. Uma cena contém um projeto sem cenas internas. A chave de armazenamento é `spectrum.v1`. Para evoluir o contrato, crie migração explícita e mantenha Horizonte.json como teste de compatibilidade.
+O arquivo versionado contém `version: 1`, `project`, `scenes` e, se aprendido, `mapping`. O objeto do projeto segue `initial()` de music.js. Uma camada contém nome, ganho, solo, mudo e eventos. Cada evento guarda `notes` em números MIDI, `start` e `dur` em tempos, cópia de `patch`, `x` de intensidade, `m` de mistura, `b` em cents, `filter` relativo e `auto` com deslocamentos `dt`. O campo vibe contém modo, grades, seleção, perfil de resposta, magnetismo, velocidade, direção e tomada. Eventos novos podem ter finger e from. O segundo campo guarda a altura inicial em números MIDI para o Glide dos osciladores. A inversão usa o acorde anterior do mesmo dedo. Um projeto ou cena da versão 1 sem vibe recebe configuração Livre na importação. Uma cena contém um projeto sem cenas internas. A chave de armazenamento é `spectrum.v1`. Para evoluir o contrato, crie migração explícita e mantenha Horizonte.json como teste de compatibilidade.
 
 ## Dependências
 

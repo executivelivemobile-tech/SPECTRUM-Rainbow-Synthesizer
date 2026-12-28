@@ -80,7 +80,7 @@ with sync_playwright() as pw,tempfile.TemporaryDirectory() as tmp:
  change('speed','2')
  change('magnet','1')
  pg.click('[data-a=close]')
- click('live')
+ assert pg.locator('[data-m=demo]').is_visible()
  click('fingers')
  change('lane','6')
  click('options')
@@ -107,6 +107,13 @@ with sync_playwright() as pw,tempfile.TemporaryDirectory() as tmp:
  click('demo')
  pg.wait_for_selector('#markers .hit')
  pg.click('#play')
+ assert snapshot()==s
+ click('demo')
+ click('options')
+ click('print')
+ pg.click('#play')
+ notes=snapshot()['tracks'][0]['events']
+ assert len(notes)>5 and any(pt['b'] for e in notes for pt in e['auto'])
  pg.click('[data-a=projects]')
  for fmt in ['wav24','wav32','mid']:
   data=download(fmt).read_bytes()
@@ -125,11 +132,6 @@ with sync_playwright() as pw,tempfile.TemporaryDirectory() as tmp:
   else:
    assert any(data[44:])
  pg.click('[data-a=close]')
- click('options')
- click('print')
- pg.click('#play')
- notes=snapshot()['tracks'][0]['events']
- assert len(notes)>5 and any(pt['b'] for e in notes for pt in e['auto'])
  print('OK · projeto, arquivo inválido, fixação, WAV 24/32 e MIDI')
  for width in [320,360,390,768,900,1024,1280]:
   pg.set_viewport_size({'width':width,'height':780})

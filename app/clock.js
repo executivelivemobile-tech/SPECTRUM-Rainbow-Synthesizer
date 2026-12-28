@@ -2,6 +2,7 @@ import { Timing } from './timing.js'
 import { Rack } from './audio.js'
 import {
   harmony,
+  presets,
   clamp,
   beatLen,
   grid,
@@ -21,19 +22,23 @@ export class Clock {
     this.flashes = []
     this.prev = []
     this.running = false
+    this.song = null
+    this.layersOn = true
     this.rec = false
     this.timing = new Timing()
     this.wait = 0
     this.channels = []
     this.moves = new Moves(this)
     setInterval(() => {
-      if (this.running && this.moves.on) this.moves.tick()
+      if (this.running && !this.song && this.moves.on) this.moves.tick()
     }, 4)
     setInterval(() => this.tick(), 18)
   }
   init() {
     if (!this.c) {
       this.c = new AudioContext({ latencyHint: 'interactive' })
+    }
+    if (!this.r) {
       this.r = new Rack(this.c, this.p.volume)
       this.mix()
       this.origin = this.now
@@ -44,15 +49,26 @@ export class Clock {
     return this.c?.currentTime || 0
   }
   get beat() {
-    return (this.now - (this.origin || 0)) / beatLen(this.p)
+    return (
+      (this.now - (this.origin || 0)) / beatLen(this.song?.project || this.p)
+    )
   }
   mix() {
     if (!this.r) return
     this.r.master.gain.setTargetAtTime(this.p.volume, this.now, 0.01)
-    this.r.tempo(this.p)
-    this.p.tracks.forEach((t, i) =>
-      this.r.bus(i, audible(this.p, t) ? t.vol : 0),
+    const music = this.song?.project || this.p
+    this.r.tempo(music)
+    music.tracks.forEach((t, i) =>
+      this.r.bus(
+        i,
+        (this.song || this.layersOn) && audible(music, t) ? t.vol : 0,
+      ),
     )
+  }
+  listen(name, project) {
+    this.stop()
+    this.song = { name, project }
+    this.start()
   }
   start() {
     this.init()
@@ -83,19 +99,25 @@ export class Clock {
     this.moves.reset()
     this.offAll()
     this.running = this.rec = false
+    this.song = null
+    this.moves.source = 'live'
     this.r?.stop()
+    this.r = null
+    this.lastNote = undefined
+    this.prev = []
     this.flashes = []
     this.origin = this.now
-    this.output?.clear()
     this.silence()
     this.change()
   }
   silence() {
-    if (this.output)
+    if (this.output && this.output.state !== 'disconnected') {
+      this.output.clear?.()
       for (let i = 0; i < 16; i++) {
         this.output.send([176 + i, 123, 0])
         this.output.send([224 + i, 0, 64])
       }
+    }
     this.channels = []
   }
   offAll(prefix = '') {
@@ -145,7 +167,7 @@ export class Clock {
         notes.length === 1 ? [notes[0], notes[0] + 7, notes[0] + 12] : notes
       if (p.arp === 'Desce') a = a.slice().reverse()
       if (p.arp === 'Pendular') a = a.concat(a.slice(1, -1).reverse())
-      notes = [a[h.step++ % a.length]]
+      notes = [clamp(a[h.step++ % a.length], 0, 127)]
     }
     let e = {
       notes,
@@ -158,8 +180,10 @@ export class Clock {
       dur,
       start: 0,
     }
+    if (this.lastNote && (p.patch.glide || presets[p.patch.blend]?.glide))
+      e.from = this.lastNote
     h.e = e
-    h.voice = this.r.play(e, t, 4, this.lastNote)
+    h.voice = this.r.play(e, t, 4, e.from)
     this.lastNote = notes[0]
     h.end = this.send(e, t, dur * beat)
     this.wait = (t - this.now) * 1000
@@ -219,7 +243,7 @@ export class Clock {
   }
   tick() {
     if (!this.c) return
-    const p = this.p,
+    const p = this.song?.project || this.p,
       beat = beatLen(p),
       b = this.beat,
       horizon = b + 0.085 / beat,
@@ -240,20 +264,25 @@ export class Clock {
             )
         }
       }
-    if (!this.running) return
+    if (!this.running || this.moves.source === 'demo') return
+    if (this.song && b >= len) return this.stop()
     let from = Math.max(this.cursor, b - 0.05)
     if (p.metro)
       for (let k = Math.ceil(from); k < horizon; k++)
         this.r.click(Math.max(this.now, this.origin + k * beat), k % 4 === 0)
+    if (!this.song && !this.layersOn) {
+      this.cursor = horizon
+      return
+    }
     for (let e of loopEvents(p).sort((a, b) => a.start - b.start)) {
       let at = e.start + Math.ceil((from - e.start) / len) * len
-      if (at >= horizon || at < 0) continue
+      if (at >= horizon || at < 0 || (this.song && at >= len)) continue
       let t = Math.max(
         this.now,
         this.origin + at * beat + p.human * (Math.random() - 0.5) * 0.04,
       )
       this.r.event(e, t, beat)
-      this.send(e, t, e.dur * beat)
+      if (!this.song && e.volume > 0) this.send(e, t, e.dur * beat)
       this.flashes.push({ e, t, end: t + e.dur * beat, track: e.track })
     }
     this.cursor = horizon

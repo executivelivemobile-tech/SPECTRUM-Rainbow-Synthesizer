@@ -28,13 +28,20 @@ const expressive = (e) => e.finger != null || e.b || e.auto.some((a) => a.b)
 const channel = (ends, t) => members.find((i) => !(ends[i] > t))
 export function send(c, e, t, dur) {
   const port = c.output
-  if (!port || port.state === 'disconnected') return () => {}
+  if (
+    c.song ||
+    c.moves?.source === 'demo' ||
+    !port ||
+    port.state === 'disconnected'
+  )
+    return () => {}
   const drum = e.patch.engine === 'Bateria',
     poly = !drum && (c.mpe || expressive(e))
   const ch = drum ? 9 : poly ? channel(c.channels, t) : 0
   if (ch == null) return () => {}
   const time = (s) => performance.now() + Math.max(0, s - c.now) * 1000
   const batch = (arr, s) => {
+    if (port !== c.output || port.state === 'disconnected') return
     const at = time(s)
     for (const msg of arr) port.send(msg, at)
   }
@@ -54,7 +61,7 @@ export function send(c, e, t, dur) {
     batch(notes(128), at)
     if (poly) {
       batch([[224 + ch, 0, 64]], at)
-      c.channels[ch] = at
+      if (port === c.output) c.channels[ch] = at
     }
   }
   if (poly) end.mod = (v, at = c.now) => batch(controls(ch, v), at)
@@ -71,7 +78,9 @@ export function midi(p) {
     lastTick = p.bars * 4 * ticks
   const messages = [[0, [255, 81, 3, us >> 16, (us >> 8) & 255, us & 255]]],
     ends = []
-  const events = loopEvents(p).sort((a, b) => a.start - b.start),
+  const events = loopEvents(p)
+      .filter((e) => e.volume > 0)
+      .sort((a, b) => a.start - b.start),
     poly = events.some(expressive)
   for (const e of events) {
     const start = Math.round(e.start * ticks),

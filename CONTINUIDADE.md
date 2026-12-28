@@ -1,6 +1,6 @@
 # SPECTRUM · continuidade técnica
 
-**Versão 1.1.0** · instrumento web autocontido em português. Este repositório registra o código, as decisões, os testes e o estado técnico necessários para retomar o desenvolvimento. Não armazene dados pessoais, vídeo da câmera ou projetos privados aqui.
+**Versão 1.1.1** · instrumento web autocontido em português. Este repositório registra o código, as decisões, os testes e o estado técnico necessários para retomar o desenvolvimento. Não armazene dados pessoais, vídeo da câmera ou projetos privados aqui.
 
 O instrumento oferece controle por câmera local, mouse, toque e teclado, síntese Web Audio, seis ambientes e Sound Sculpting, assistência musical e estúdio. Projetos novos começam no Vibe Moves, com a resposta rápida ligada. Projetos importados de 1.0.1 preservam o modo Livre. VST3 e AU permanecem no plano.
 
@@ -8,11 +8,12 @@ O instrumento oferece controle por câmera local, mouse, toque e teclado, sínte
 
 | Item | Situação |
 |---|---|
-| Instrumento | [Abrir 1.1.0](https://executivelivemobile-tech.github.io/SPECTRUM-Rainbow-Synthesizer/app/) · referência anterior [829bd4f](https://github.com/executivelivemobile-tech/SPECTRUM-Rainbow-Synthesizer/commit/829bd4f451aab368094300985c864968dda2410b) |
+| Instrumento | [Abrir 1.1.1](https://executivelivemobile-tech.github.io/SPECTRUM-Rainbow-Synthesizer/app/) · referência anterior [829bd4f](https://github.com/executivelivemobile-tech/SPECTRUM-Rainbow-Synthesizer/commit/829bd4f451aab368094300985c864968dda2410b) |
+| Parada e retomada | Ouvir toca uma vez sem sobrescrever a sessão. Esc encerra áudio e câmera. Silenciar fundo preserva as notas. Confira a [auditoria funcional](docs/AUDITORIA.md) antes de editar o transporte. |
 | Decisão criativa | O deslocamento lateral da gaita percorre notas. Nos blocos sustentados o dedo desliza pela corda como no violino. Sopro e arco ficam fora do conceito. |
 | Implementação | Blocos ativos leem os dedos no instante do ataque. Grade única ou dez grades individuais. Eixo horizontal escolhe a nota, vertical controla a intensidade. Toques curtos e deslizes contínuos. |
 | Escolhas ajustáveis do protótipo | Pitch como primeira nota mais oitava. C3, escala maior, padrão Fluxo, timbre Luz de Seda e atração de 80% no repouso. A escolha artística final continua aberta. |
-| Retomada musical | Trajetória e notas gravadas são distintas. Captura de uma volta, inversão, velocidade, isolamento e fixação. JSON mantém a tomada. Abra Travessia no menu da pasta para testar o conjunto. |
+| Retomada musical | Trajetória e notas gravadas são distintas. Captura de uma volta, inversão, velocidade, isolamento e fixação. JSON mantém a tomada. Use Editar ao lado de Travessia para abrir as camadas. |
 | Áudio | 12 timbres, MIDI com bend por gesto, WAV 16, 24 e float 32. [Medições e protocolo de escuta](docs/QUALIDADE-SONORA.md). A comparação com FL Studio e VSTis continua em aberto. |
 | Atraso | Resposta rápida em Configurações → Latência. Pedido de 60 fps, último quadro disponível, até duas mãos, caminho de áudio com proteção de picos e medição local por etapa. |
 | Próxima ação | Medir a latência do gesto ao som em hardware real, com uma e duas mãos. Comparar escuta em volumes iguais e testar roteamento para DAW. [Evidências](docs/TESTES.md). |
@@ -30,11 +31,11 @@ O instrumento oferece controle por câmera local, mouse, toque e teclado, sínte
 
 1. Leia este arquivo e [o registro técnico](docs/ENGENHARIA.md). Confira se existem alterações posteriores em [HISTORICO.md](docs/HISTORICO.md).
 2. Abra o [guia de uso](README.md) e inicie o servidor a partir da pasta extraída. Use as versões empacotadas em `app/vendor/`. A prévia de nuvem pode expirar.
-3. Em uma sessão limpa, importe `Horizonte.json` pelo botão de pasta. Pressione Espaço. Confira 102 BPM, quatro compassos e quatro camadas. O arquivo `Horizonte.wav` é a referência exportada e o `.mid` serve para inspecionar as notas. Baixe qualquer trabalho atual antes de importar um exemplo.
+3. Em uma sessão limpa, teste Ouvir exemplo, Parar exemplo e Play sem contatos. Confirme o silêncio com o metrônomo desligado. Depois importe `Horizonte.json` pelo botão de pasta. Pressione Espaço. Confira 102 BPM, quatro compassos e quatro camadas. O arquivo `Horizonte.wav` é a referência exportada e o `.mid` serve para inspecionar as notas. Baixe qualquer trabalho atual antes de importar um exemplo.
 4. Rode os testes conforme [docs/TESTES.md](docs/TESTES.md). Leia a cobertura e os limites, sobretudo de hardware.
 5. Faça uma cópia versionada antes de mudar o projeto. Após cada mudança, atualize estado, decisões, testes, limitações e próximo passo. Entregue uma nova cópia portátil com esses registros.
 
-## Câmera em 1.1.0
+## Câmera em 1.1.1
 
 A imagem local aparece assim que o navegador libera o vídeo. O painel de erro diferencia bloqueio da janela incorporada, falta de dispositivos, negativa de permissão e falha de rastreamento. O modelo roda em worker e pode recorrer ao processo principal. Para empacotar em um arquivo único use `python3 portatil.py`. Valide com os testes de câmera antes de alterar os módulos.
 

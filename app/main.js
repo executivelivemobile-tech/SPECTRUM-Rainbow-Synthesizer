@@ -39,7 +39,8 @@ let timer,
   midiAccess,
   inputPort,
   mapping,
-  changed = false
+  changed = false,
+  songRequest = 0
 const c = new Clock(p, refresh, checkpoint)
 const s = new Surface($('field'), p, c, visual)
 const cam = new Camera(p, c, s, notify, refresh)
@@ -77,7 +78,10 @@ function saveLocal() {
   clearTimeout(saveTimer)
   saveTimer = setTimeout(() => {
     try {
-      localStorage.setItem('spectrum.v1', JSON.stringify(project()))
+      localStorage.setItem(
+        'spectrum.v1',
+        JSON.stringify({ ...project(), layersOn: c.layersOn }),
+      )
     } catch {
       if (!changed) notify('Sem espaço local. Baixe o projeto em JSON.')
       changed = true
@@ -202,7 +206,7 @@ function transport() {
 function paintSteps() {
   if (c.moves.on) return moves.steps()
   const t = p.tracks[p.track],
-    base = (Math.floor(Math.max(0, c.beat) / 4) % p.bars) * 4
+    base = c.running ? (Math.floor(Math.max(0, c.beat) / 4) % p.bars) * 4 : 0
   $('steps').innerHTML = Array.from({ length: 16 }, (_, i) =>
     btn(
       'step-' + i,
@@ -252,15 +256,27 @@ function visual(u, data) {
     all('.roll i').forEach(
       (v) => (v.style.left = ((t % (p.bars * 4)) * 25) / p.bars + '%'),
     )
-  const status = c.rec
-    ? 'Gravando · Camada ' + (p.track + 1)
-    : cam.on
-      ? 'Câmera local · ' + s.hands.length + ' mão(s)'
-      : c.running
-        ? 'Compasso ' + ((Math.floor(t / 4) % p.bars) + 1) + ' / ' + p.bars
-        : c.c
-          ? 'Áudio · ' + c.c.sampleRate / 1000 + ' kHz'
-          : 'Pronto para tocar'
+  const progress = $('songProgress')
+  if (progress && c.song)
+    progress.value = Math.max(0, Math.min(1, t / (c.song.project.bars * 4)))
+  const status = c.song
+    ? 'Exemplo · ' + c.song.name
+    : c.moves.source === 'demo'
+      ? 'Exemplo · uma volta'
+      : c.moves.source === 'take'
+        ? 'Trajetória em repetição'
+        : c.rec
+          ? 'Gravando · Camada ' + (p.track + 1)
+          : cam.on
+            ? 'Câmera local · ' + s.hands.length + ' mão(s)'
+            : c.running
+              ? 'Compasso ' +
+                ((Math.floor(t / 4) % p.bars) + 1) +
+                ' / ' +
+                p.bars
+              : c.c
+                ? 'Áudio · ' + c.c.sampleRate / 1000 + ' kHz'
+                : 'Pronto para tocar'
   if (status !== lastStatus || !$('status').textContent) {
     $('status').textContent = status
     lastStatus = status
@@ -407,6 +423,7 @@ function pointer(e) {
     id = 'ptr' + e.pointerId
   if (e.type === 'pointerdown') {
     if (e.button !== 0) return
+    takeControl()
     field.setPointerCapture(e.pointerId)
   } else if (!field.hasPointerCapture(e.pointerId)) return
   perform(
@@ -436,9 +453,16 @@ const codes = [
   'KeyL',
   'Semicolon',
 ]
+function takeControl() {
+  if (c.moves.source !== 'live') {
+    c.stop()
+    c.start()
+  }
+}
 window.onkeydown = (e) => {
   if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return
   if (e.key === 'Escape') {
+    ++songRequest
     if (cam.on || cam.busy) cam.stop()
     if (!modal.open) $('stage').classList.remove('full')
     c.stop()
@@ -455,7 +479,9 @@ window.onkeydown = (e) => {
   }
   let i = codes.indexOf(e.code)
   if (i >= 0) {
+    if (c.song || (modal.open && page === 'projects')) return
     e.preventDefault()
+    takeControl()
     if (c.moves.on) return c.moves.contact('key' + e.code, (i + 0.5) / 10, 0.25)
     c.down('key' + e.code, i)
   }
@@ -465,12 +491,14 @@ window.onkeyup = (e) => {
   c.up('key' + e.code)
 }
 window.onblur = () => {
+  if (c.song || c.moves.source === 'demo') c.stop()
   c.moves.clear()
   c.offAll()
   cam.reset()
 }
 document.onvisibilitychange = () => {
   if (document.hidden) {
+    ++songRequest
     c.stop()
     cam.stop()
   }
@@ -479,11 +507,16 @@ window.onpagehide = () => {
   cam.stop()
   c.stop()
   try {
-    localStorage.setItem('spectrum.v1', JSON.stringify(project()))
+    localStorage.setItem(
+      'spectrum.v1',
+      JSON.stringify({ ...project(), layersOn: c.layersOn }),
+    )
   } catch {}
 }
 function toggle() {
+  ++songRequest
   if (c.running) return c.stop()
+  if (modal.open && page === 'projects') return
   c.start()
   if (!c.moves.on && !p.metro && !loopEvents(p).length)
     notify('Loop vazio. Toque uma nota ou abra Horizonte no menu de projetos.')
@@ -856,11 +889,73 @@ function eventEditor() {
     '</div>'
   )
 }
+async function songAction(id, edit) {
+  const token = ++songRequest
+  c.stop()
+  c.init()
+  try {
+    const name = id === 'travessia' ? 'Travessia' : 'Horizonte'
+    const data =
+      id === 'travessia'
+        ? { version: 1, project: travessia(), scenes: [null, null, null] }
+        : window.spectrumFiles?.example ||
+          (await (await fetch('./Horizonte.json')).json())
+    if (
+      token !== songRequest ||
+      !modal.open ||
+      page !== 'projects' ||
+      document.hidden
+    )
+      return
+    if (!valid(data)) throw Error()
+    if (edit) {
+      checkpoint()
+      modal.close()
+      c.layersOn = true
+      restore(data.project)
+      notify(name + ' aberto para edição. Desfaça na Loop Station para voltar.')
+    } else c.listen(name, data.project)
+  } catch {
+    if (token === songRequest)
+      notify('Não foi possível abrir o exemplo. Tente novamente.')
+  }
+}
 function projects() {
+  const examples = [
+    ['travessia', 'Travessia'],
+    ['demo', 'Horizonte'],
+  ]
+    .map(([id, name]) => {
+      const playing = c.song?.name === name
+      return (
+        '<div class="exampleRow">' +
+        btn(
+          playing ? 'stopSong' : id,
+          playing ? 'square' : 'circle-play',
+          (playing ? 'Parar ' : 'Ouvir ') + name,
+          'listbtn' + (playing ? ' playing' : ''),
+          (playing ? 'Parar ' : 'Ouvir ') + name,
+        ) +
+        btn(
+          'editSong-' + id,
+          '',
+          'Abrir ' + name + ' para edição',
+          'ghost',
+          'Editar',
+        ) +
+        '</div>' +
+        (playing
+          ? '<progress aria-label="Progresso do exemplo" id="songProgress" max="1" value="0"></progress>'
+          : '')
+      )
+    })
+    .join('')
   return (
+    examples +
+    hint(
+      'Ouvir toca uma vez. Fechar esta janela encerra o exemplo. Editar abre as quatro camadas no seu projeto. Você pode desfazer na Loop Station.',
+    ) +
     [
-      ['travessia', 'circle-play', 'Ouvir Travessia', 'Vibe Moves · 4 camadas'],
-      ['demo', 'circle-play', 'Ouvir Horizonte', 'Exemplo · 4 camadas'],
       ['save', 'save', 'Baixar projeto', 'JSON'],
       ['open', 'upload', 'Abrir projeto', 'JSON'],
       ['wav', 'audio-waveform', 'Exportar áudio', 'WAV · 44,1 kHz'],
@@ -874,7 +969,7 @@ function projects() {
       )
       .join('') +
     hint(
-      'O exemplo substitui a execução atual e pode ser desfeito na Loop Station. Sua sessão é restaurada neste navegador. Baixe o JSON para manter uma cópia portátil. As exportações incluem as camadas audíveis e a trajetória selecionada. Para salvar o som ao vivo, grave na camada. O MIDI leva notas e controles, sem o áudio dos timbres. Para os slides use canais independentes com bend de ±48 semitons.',
+      'Sua sessão é restaurada neste navegador. Baixe o JSON para manter uma cópia portátil. WAV e MIDI respeitam M e S da Loop Station e incluem a trajetória em reprodução. Silenciar fundo vale só para tocar ao vivo. Para salvar o som ao vivo, grave na camada. O MIDI leva notas e controles, sem o áudio dos timbres. Para os slides use canais independentes com bend de ±48 semitons.',
     )
   )
 }
@@ -889,11 +984,14 @@ function guide() {
         hint(
           'Clique para acender ou apagar um bloco. Arraste por vários para sustentar. Um bloco curto lê o dedo no ataque. Os longos acompanham o deslize e o vibrato. Sem dedos, não há ataque. Use Trajetória para capturar uma volta ou isolar um dedo. Em Por dedo, cada um tem ritmo, oitava e timbre próprios.',
         ) +
+        hint(
+          'Ouvir exemplo toca uma vez. Para interromper, use Parar exemplo ou Esc. Se houver uma gravação anterior, Silenciar fundo conserva as notas. O metrônomo tem botão próprio.',
+        ) +
         '<h3>Livre</h3>' +
         hint(
           'Pressione A S D F G H J K L Ç ou clique na faixa. Deslize para escolher notas e suba para dar intensidade. No teclado internacional, a última tecla é a que fica à direita do L.',
         ) +
-        '<h3>Toque sem encostar</h3>' +
+        '<h3>Câmera no modo Livre</h3>' +
         hint(
           'Ative a câmera e mostre a palma. Mova o indicador até a nota e junte-o ao polegar. Separe para soltar. A altura da segunda mão muda o timbre. Faça outra pinça para tocar duas notas.',
         ) +
@@ -955,15 +1053,23 @@ function drawDialog() {
     }[page]()
 }
 function openPage(name) {
+  if (c.song || (c.moves.source === 'demo' && name !== 'moves')) c.stop()
   tab = 0
   page = name
   drawDialog()
   if (!modal.open) modal.showModal()
 }
+function closePanel() {
+  ++songRequest
+  if (c.song) c.stop()
+  modal.close()
+}
 modal.onclick = (e) => {
-  if (e.target === modal) modal.close()
+  if (e.target === modal) closePanel()
 }
 modal.onclose = () => {
+  ++songRequest
+  if (c.song) c.stop()
   learn = false
   page = ''
   $('dialog').innerHTML = ''
@@ -983,6 +1089,8 @@ function addStep(at, drum = -1) {
   )
   if (k >= 0) t.events.splice(k, 1)
   else {
+    if (t.events.length >= 2048)
+      return notify('Limite de 2.048 eventos nesta camada.')
     const patch = { ...(isKit ? presets[10] : p.patch) }
     t.events.push({
       start: at,
@@ -1003,7 +1111,15 @@ async function connect() {
   try {
     midiAccess = await navigator.requestMIDIAccess()
     midiAccess.onstatechange = () => {
-      if (inputPort?.state === 'disconnected') c.offAll('midi')
+      if (c.output?.state === 'disconnected') {
+        c.output = undefined
+        c.channels = []
+      }
+      if (inputPort?.state === 'disconnected') {
+        inputPort.onmidimessage = null
+        inputPort = undefined
+        c.offAll('midi')
+      }
       if (page === 'settings') drawDialog()
     }
     drawDialog()
@@ -1012,6 +1128,7 @@ async function connect() {
   }
 }
 function incoming({ data }) {
+  if (c.song || c.moves.source === 'demo') return
   const [status, n, v] = data,
     id = 'midi' + (status & 15) + '-' + n
   if ((status & 240) === 144 && v) c.down(id, 0, v / 127, p.patch.morph, [n])
@@ -1026,6 +1143,7 @@ function incoming({ data }) {
     }
     if (n === mapping) {
       p.patch.morph = v / 127
+      saveLocal()
       for (const k of c.held.keys()) c.mod(k, { m: v / 127 })
     }
   }
@@ -1033,6 +1151,7 @@ function incoming({ data }) {
 document.addEventListener('click', async (ev) => {
   const b = ev.target.closest('[data-a]')
   if (!b) return
+  if (page === 'projects') ++songRequest
   const [k, i, j] = b.dataset.a.split('-'),
     n = Number(i),
     q = Number(j)
@@ -1043,7 +1162,7 @@ document.addEventListener('click', async (ev) => {
       return openPage('help')
     case 'home':
     case 'close':
-      return modal.close()
+      return closePanel()
     case 'tab':
       tab = n
       return drawDialog()
@@ -1065,10 +1184,7 @@ document.addEventListener('click', async (ev) => {
       return cam.start()
     case 'cam':
       if (modal.open) modal.close()
-      if (!cam.on && !cam.busy && c.moves.source !== 'live') {
-        c.moves.release()
-        c.moves.source = 'live'
-      }
+      if (c.moves.source !== 'live') c.stop()
       return cam.on || cam.busy ? cam.stop() : cam.start()
     case 'cal':
       modal.close()
@@ -1091,6 +1207,17 @@ document.addEventListener('click', async (ev) => {
     case 'higher':
       p.oct = clamp(p.oct + (k === 'lower' ? -1 : 1), 1, 6)
       break
+    case 'backing':
+      c.layersOn = !c.layersOn
+      if (!c.layersOn && !c.rec && c.running && c.moves.source === 'live')
+        c.stop()
+      c.mix()
+      notify(
+        c.layersOn
+          ? 'Camadas habilitadas.'
+          : 'Fundo silenciado. Suas notas continuam salvas.',
+      )
+      break
     case 'play':
       return toggle()
     case 'metro':
@@ -1104,6 +1231,7 @@ document.addEventListener('click', async (ev) => {
       )
       break
     case 'record':
+      if (c.moves.source === 'demo') c.stop()
       if (c.moves.on && c.moves.source !== 'live') return openPage('moves')
       if (c.moves.capture)
         return notify('Termine a captura antes de gravar uma camada.')
@@ -1146,13 +1274,15 @@ document.addEventListener('click', async (ev) => {
     case 'transposeDown':
     case 'transposeUp': {
       let e = p.tracks[p.track].events[eventIndex]
-      e.notes = e.notes.map((v) =>
-        clamp(v + (k === 'transposeUp' ? 1 : -1), 0, 127),
-      )
+      const shift = (v) => clamp(v + (k === 'transposeUp' ? 1 : -1), 0, 127)
+      e.notes = e.notes.map(shift)
+      if (e.from !== undefined) e.from = shift(e.from)
       break
     }
     case 'delete':
       p.tracks[p.track].events.splice(eventIndex, 1)
+      transport()
+      saveLocal()
       return openPage('loops')
     case 'kit':
       checkpoint()
@@ -1190,35 +1320,16 @@ document.addEventListener('click', async (ev) => {
         new Blob([JSON.stringify(project())], { type: 'application/json' }),
         'projeto.json',
       )
+    case 'stopSong':
+      ++songRequest
+      return c.stop()
     case 'travessia':
-      if (c.rec) c.record()
-      checkpoint()
-      modal.close()
-      restore(travessia())
-      c.start()
-      return notify(
-        'Travessia · A camada 1 contém a melodia da trajetória. Desfaça na Loop Station.',
-      )
-    case 'demo': {
-      try {
-        const data =
-          window.spectrumFiles?.example ||
-          (await (await fetch('./Horizonte.json')).json())
-        if (!valid(data)) throw Error()
-        if (c.rec) c.record()
-        checkpoint()
-        modal.close()
-        restore(data.project)
-        c.start()
-        notify(
-          'Horizonte · Desfaça em Loop Station para voltar ao projeto anterior.',
-        )
-      } catch {
-        notify('Não foi possível abrir o exemplo. Verifique Horizonte.json.')
-      }
-      return
-    }
+    case 'demo':
+      return songAction(k, false)
+    case 'editSong':
+      return songAction(i, true)
     case 'open':
+      if (c.song) c.stop()
       return $('file').click()
     case 'new':
       return openPage('fresh')
@@ -1226,11 +1337,13 @@ document.addEventListener('click', async (ev) => {
       modal.close()
       history.length = redo.length = 0
       scenes.fill(null)
+      c.layersOn = true
       return restore(initial())
     case 'wav':
     case 'wav24':
     case 'wav32':
     case 'mid': {
+      if (c.song) c.stop()
       if (c.rec) c.record()
       const data = structuredClone(p)
       data.tracks[data.track].events.push(...freeze(data, c.moves.source))
@@ -1351,13 +1464,12 @@ document.addEventListener('change', (ev) => {
     return
   }
   if (a.id === 'mOut') {
-    c.output?.clear()
     c.silence()
     c.output = midiAccess.outputs.get(a.value)
     return
   }
   if (a.id === 'bpm') {
-    let run = c.running,
+    let run = c.running && c.moves.source === 'live',
       v = clamp(Math.round(+a.value || 120), 40, 240)
     c.stop()
     p.bpm = v
@@ -1435,6 +1547,7 @@ function valid(data) {
   }
   const event = (e) =>
     num(e.start, 0, 32) &&
+    (e.from === undefined || num(e.from, 0, 127)) &&
     num(e.dur, 0, 32) &&
     patch(e.patch) &&
     Array.isArray(e.auto) &&
@@ -1456,6 +1569,9 @@ function valid(data) {
     Object.keys(initial()).every((k) => typeof initial()[k] === typeof v[k]) &&
     validVibe(v.vibe) &&
     Object.hasOwn(scales, v.scale) &&
+    ['Direita', 'Esquerda'].includes(v.hand) &&
+    ['Livre', 'Só gravação', 'Estrita'].includes(v.tempo) &&
+    ['Desligado', 'Repetir', 'Sobe', 'Desce', 'Pendular'].includes(v.arp) &&
     ['Fixa', 'I · V · vi · IV', 'vi · IV · I · V', 'ii · V · I · I'].includes(
       v.progress,
     ) &&
@@ -1474,7 +1590,9 @@ function valid(data) {
     Object.hasOwn(presets, v.preset) &&
     Object.hasOwn(spaces, v.space) &&
     Object.hasOwn(modes, v.mode) &&
+    Number.isInteger(v.oct) &&
     num(v.oct, 1, 6) &&
+    Number.isInteger(v.root) &&
     names[v.root] &&
     ['Nota única', 'Terça', 'Tríade', 'Sétima', 'Nona', 'Oitavas'].includes(
       v.harmony,
@@ -1486,6 +1604,8 @@ function valid(data) {
     v.tracks.every(
       (t, i) =>
         t.name === emptyTrack(i).name &&
+        typeof t.mute === 'boolean' &&
+        typeof t.solo === 'boolean' &&
         num(t.vol, 0, 1) &&
         Array.isArray(t.events) &&
         t.events.length <= 2200 &&
@@ -1513,8 +1633,13 @@ $('file').onchange = async (e) => {
   try {
     if (f.size > 30000000) throw Error()
     loadData(JSON.parse(await f.text()))
+    c.layersOn = true
+    refresh()
     try {
-      localStorage.setItem('spectrum.v1', JSON.stringify(project()))
+      localStorage.setItem(
+        'spectrum.v1',
+        JSON.stringify({ ...project(), layersOn: c.layersOn }),
+      )
     } catch {}
     modal.close()
     notify('Projeto aberto.')
@@ -1534,6 +1659,25 @@ try {
     )
       old.project.vibe = newVibe()
     loadData(old)
+    // In 1.1.0 'Ouvir' copied all four tracks into local storage. Keep every note.
+    const layout = p.tracks
+      .map((t) =>
+        [
+          t.events.length,
+          t.events[0]?.patch.name,
+          t.events[0]?.notes.join('.'),
+        ].join(':'),
+      )
+      .join('|')
+    const legacy = [
+      '20:Luz de Seda:61|24:Nebula Pad:49.52.57.68|16:Velvet Bass:30|54:Pulse Kit:36',
+      '4:Nebula Pad:53.57.60.64|16:Velvet Bass:41|20:Aurora Keys:69|52:Pulse Kit:36',
+    ].includes(layout)
+    c.layersOn = typeof old.layersOn === 'boolean' ? old.layersOn : !legacy
+    if (legacy && old.layersOn === undefined)
+      notify(
+        'Exemplo antigo silenciado. Use Ouvir fundo para recuperar as camadas.',
+      )
   }
 } catch {
   notify('Não foi possível restaurar a sessão local.')

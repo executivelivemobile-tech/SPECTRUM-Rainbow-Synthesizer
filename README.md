@@ -2,11 +2,15 @@
 
 Instrumento musical de navegador em português. Para retomar o desenvolvimento com outra IA, comece por [CONTINUIDADE.md](CONTINUIDADE.md).
 
-[Abrir o instrumento no navegador](https://executivelivemobile-tech.github.io/SPECTRUM-Rainbow-Synthesizer/app/) · [Vibe Moves](docs/VIBE-MOVES.md) · [Testes](docs/TESTES.md)
+[Abrir o instrumento no navegador](https://executivelivemobile-tech.github.io/SPECTRUM-Rainbow-Synthesizer/app/) · [Vibe Moves](docs/VIBE-MOVES.md) · [Auditoria funcional](docs/AUDITORIA.md) · [Testes](docs/TESTES.md)
 
-## Vibe Moves · 1.1.0
+## Vibe Moves · 1.1.1
 
-Clique em **Ouvir exemplo** para ver os dedos virtuais. Troque **Ritmo** entre Pulso, Síncope e Deslize. Clique em **Voltar ao vivo** para assumir o controle. Para ouvir um arranjo completo, use a pasta e **Ouvir Travessia**. A primeira camada é a melodia e a trajetória original fica disponível no projeto.
+**Para começar em silêncio**, abra o instrumento em uma aba externa. Pressione **Esc** para parar o transporte, cortar os efeitos e desligar a câmera. Se já houver notas, **Silenciar fundo** mantém as camadas salvas e suspende o acompanhamento. Dê play novamente para improvisar. **Ouvir fundo** reativa as camadas. O metrônomo tem um botão próprio ao lado da gravação.
+
+**Primeira frase em Dó maior.** Em Vibe Moves, escolha Pitch C, escala Maior, oitava 3 e ritmo Limpar. Marque 1, 5 e 9. Arraste de 13 até 16. Aperte Play e mantenha o mouse pressionado sobre Dó, Mi e Sol nos três primeiros ataques. No bloco comprido, deslize de Sol até Dó. A 120 BPM, você tem meio segundo entre ataques. O círculo vermelho inicia ou encerra uma tomada. Solte o mouse para ouvir a repetição e aperte Espaço para parar.
+
+**Ouvir exemplo** move dedos virtuais por oito tempos na velocidade normal. Mude o ritmo para experimentar. **Parar exemplo** interrompe a prévia. Ao terminar, o próximo Play já usa seus dedos. A prévia também termina se você tirar o foco da aba.
 
 1. Escolha o timbre, **Pitch** (primeira nota), **Oitava** e **Escala**. A esquerda é grave, a direita é aguda. Quanto mais alto estiver o dedo, mais forte soa a nota.
 2. Clique nos blocos para acender ou apagar. Arraste do primeiro até o último para sustentar. Roxo claro inicia a nota, o traço prolonga o mesmo ataque. O contorno branco mostra onde o relógio está. O padrão de 16 blocos se repete a cada compasso.
@@ -39,7 +43,11 @@ No Windows, também é possível usar `py -3` em lugar de `python3`. Abra [local
 
 ## Ouvir um exemplo
 
-Clique no ícone de pasta e em **Ouvir Horizonte**. A música tem quatro camadas que você pode isolar e editar. Se já estiver compondo, salve o projeto primeiro. Para voltar à sessão anterior logo após abrir o exemplo, use **Loop Station → Desfazer**. Na pasta extraída há cópias em WAV, MIDI e JSON.
+Na pasta, **Ouvir Travessia** e **Ouvir Horizonte** tocam o arranjo uma vez, em separado. Clique em **Parar** ou feche a janela para encerrar. Ouvir preserva o projeto aberto. **Editar** abre as quatro camadas com a reprodução parada. Para restaurar a sessão imediatamente anterior, use **Loop Station → Desfazer**. Baixe uma cópia do seu JSON antes de trocar de projeto.
+
+Se a versão anterior guardou uma das demonstrações intactas no navegador, a atualização tenta reconhecê-la e silencia o acompanhamento sem apagar as notas. Se você já alterou o arranjo, use **Silenciar fundo**. Para começar vazio, salve seu JSON e use **Pasta → Novo projeto → Começar do zero**.
+
+**Silenciar fundo** é uma preferência local de execução. Para excluir camadas de um WAV ou MIDI, use M ou S na Loop Station. Se quiser só um gesto gravado, use **Trajetória → Ouvir minha trajetória** e deixe as demais camadas em M. A camada selecionada precisa estar audível.
 
 ## Modo Livre e estúdio
 
